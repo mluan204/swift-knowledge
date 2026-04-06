@@ -822,25 +822,8 @@ struct DemoView: View {
 }
 ```
 
----
-
-## 20) Lộ trình học nhanh (gợi ý)
-
-1. Swift cơ bản: biến, optional, function, enum, protocol.
-2. Collection APIs: map/compactMap/filter/reduce/sorted/enumerated.
-3. OOP + memory + error handling.
-4. SwiftUI layout + state wrappers.
-5. Concurrency (`async/await`, `@MainActor`, `Task`).
-6. Combine operators và quản lý subscription.
-7. Networking + Codable + Data layer (Core Data).
-
-Tài liệu này đủ để dùng như nền tảng cho hầu hết app iOS theo MVVM + SwiftUI + Combine/Observation.
-
----
 
 ## 21) Giải thích sâu theo từng syntax cốt lõi
-
-Phần này bổ sung theo kiểu "đọc là dùng được": mục đích, khi nào dùng, tránh lỗi gì.
 
 ### 21.1 `guard` (rất quan trọng)
 
