@@ -1628,13 +1628,31 @@ code.inline-code {
     order: 3;
     width: 100%;
     overflow-x: auto;
-    justify-content: space-between;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .nav-tabs::-webkit-scrollbar {
+    display: none;
   }
   .nav-tab {
-    flex: 1;
+    flex: 0 0 auto;
     justify-content: center;
-    padding: 7px 10px;
+    padding: 8px 12px;
     font-size: 0.8125rem;
+  }
+  .glossary-search {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+  .fc-progress-row > span:last-child {
+    display: none;
+  }
+  .fc-footer-hint {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
   .app-main {
     padding: 20px 14px 56px;
@@ -2051,6 +2069,49 @@ let total = 5 + 2.5 // OK với literal, nhưng Int + Double biến sẽ lỗi c
     ]
   },
   {
+    id: 'string-unicode',
+    track: 'core',
+    title: 'Bản chất String, String.Index & Unicode',
+    summary: 'Vì sao Swift không cho viết str[0], cách dùng String.Index, Substring, String Interpolation và Multiline / Raw String.',
+    tags: ['String', 'Unicode', 'Cơ bản'],
+    canonical: false,
+    expanded: true,
+    prereqs: ['vars-types'],
+    mapPos: { x: 255, y: 70 },
+    definition: '`String` trong Swift là **Value Type** hỗ trợ đầy đủ Unicode theo đơn vị **Extended Grapheme Cluster** (một ký tự hiển thị như `"ế"` hay emoji `"👨‍👩‍👧‍👦"` có thể chiếm từ 1 đến nhiều byte UTF-8). Vì mỗi ký tự có độ dài byte khác nhau, Swift không hỗ trợ truy cập O(1) kiểu `str[0]` mà dùng `String.Index`.',
+    mechanism: 'Cắt chuỗi (`prefix`, `dropFirst`, `str[start..<end]`) trả về **`Substring`** — dùng chung bộ nhớ với `String` gốc để tiết kiệm RAM. Nếu cần lưu giữ lâu dài, hãy chuyển thành `String(sub)` để giải phóng chuỗi gốc.',
+    syntax: `let text = "Xin chào 🇻🇳"
+text.count                          // 10 (đếm theo ký tự hiển thị, không phải byte)
+let first = text.first              // Optional("X")
+let idx = text.index(text.startIndex, offsetBy: 4)
+let char = text[idx]                // "c"
+
+let sub = text.prefix(3)            // Substring ("Xin")
+let owned = String(sub)             // String độc lập
+
+// Raw string không cần escape dấu \\ hay "
+let regex = #"\\d{3}-\\d{4}"#`,
+    whenToUse: [
+      'Dùng `.first`, `.last`, `.prefix(n)`, `.dropFirst(n)`, `.split(separator:)`, `.components(separatedBy:)` thay vì tính index thủ công.',
+      'Dùng Raw String (`#"..."#`) khi viết regex hoặc chuỗi có nhiều dấu ngoặc kép.'
+    ],
+    whenNotToUse: [
+      'Không giữ `Substring` sống lâu trong model/cache (vì nó giữ sống cả `String` gốc lớn phía sau).'
+    ],
+    pitfalls: [
+      'Cố viết `str[0]` như JS/Python -> lỗi compile.',
+      'Dùng `text.index(text.startIndex, offsetBy: 100)` vượt quá độ dài chuỗi -> crash runtime (nên dùng `limitedBy: text.endIndex`).'
+    ],
+    goodExample: `if let idx = text.index(text.startIndex, offsetBy: 4, limitedBy: text.endIndex) {
+    print(text[idx])
+}`,
+    badExample: `// let c = text[0] // Lỗi compile: Swift không hỗ trợ Int subscript trên String`,
+    checklist: [
+      'Đã dùng `limitedBy:` hoặc `.prefix()`/`.first` để tránh out-of-bounds crash chưa?',
+      'Đã ép `String(substring)` nếu cần lưu chuỗi con lâu dài chưa?'
+    ]
+  },
+  {
     id: 'optional',
     track: 'core',
     title: 'Optional & Xử lý nil an toàn',
@@ -2058,8 +2119,8 @@ let total = 5 + 2.5 // OK với literal, nhưng Int + Double biến sẽ lỗi c
     tags: ['Optional', 'Apple Docs', 'Canonical'],
     canonical: true,
     expanded: false,
-    prereqs: ['vars-types'],
-    mapPos: { x: 280, y: 70 },
+    prereqs: ['string-unicode'],
+    mapPos: { x: 470, y: 70 },
     definition: 'Optional (`T?`) biểu diễn một biến "có thể chứa giá trị kiểu `T` hoặc không có gì (`nil`)". Về bản chất, Optional là một `enum` có 2 case: `.none` và `.some(Wrapped)`.',
     mechanism: 'Compiler ép lập trình viên phải unwrap (mở hộp) Optional trước khi truy cập giá trị thật, nhờ đó loại bỏ phần lớn lỗi NullPointerException lúc runtime.',
     syntax: `let nickname: String? = nil
@@ -2100,7 +2161,7 @@ callAPI(token: token!) // CRASH: Unexpectedly found nil`,
     canonical: true,
     expanded: false,
     prereqs: ['optional'],
-    mapPos: { x: 520, y: 70 },
+    mapPos: { x: 685, y: 70 },
     definition: '`guard` là câu lệnh kiểm tra điều kiện bắt buộc (early exit) để đi tiếp; nếu điều kiện sai, nhánh `else` bắt buộc phải thoát scope hiện tại. `switch` trong Swift hỗ trợ pattern matching (range, tuple, `where`) và bắt buộc exhaustive.',
     mechanism: 'Biến được bind trong `guard let` vẫn giữ hiệu lực ở toàn bộ phần code phía sau trong cùng scope, giúp loại bỏ "pyramid of doom" do `if` lồng nhau.',
     syntax: `func submit(email: String?) {
@@ -2149,7 +2210,7 @@ default: print("Other")
     canonical: false,
     expanded: false,
     prereqs: ['control-flow-guard'],
-    mapPos: { x: 760, y: 70 },
+    mapPos: { x: 900, y: 70 },
     definition: 'Swift có 3 cấu trúc dữ liệu collection chuẩn là value type (Copy-on-Write): `Array` (có thứ tự), `Set` (không trùng lặp, tìm kiếm O(1) với `Hashable`), và `Dictionary` (cặp key-value, tra cứu trả về Optional).',
     mechanism: 'Các hàm bậc cao (`map`, `filter`, `compactMap`, `reduce`) nhận closure để biến đổi dữ liệu theo phong cách khai báo, trả về bản sao mới mà không làm biến đổi mảng gốc (trừ `sort()` là `mutating`).',
     syntax: `let doubled = [1, 2, 3].map { $0 * 2 }               // [2, 4, 6]
@@ -2193,7 +2254,7 @@ let validIDs = rawStrings.compactMap(Int.init)`,
     canonical: true,
     expanded: false,
     prereqs: ['collections'],
-    mapPos: { x: 1000, y: 70 },
+    mapPos: { x: 1115, y: 70 },
     definition: 'Closure là khối mã độc lập có thể truyền đi và capture giá trị từ ngữ cảnh xung quanh. `inout` cho phép hàm sửa trực tiếp biến `var` truyền vào (kèm tiền tố `&`). `defer` đảm bảo khối dọn dẹp luôn chạy khi rời scope.',
     mechanism: 'Closure là reference type. Nếu một `class` giữ closure và closure lại capture mạnh `self`, cả hai sẽ tạo vòng tham chiếu mạnh (retain cycle) và không bao giờ được giải phóng. Capture list `[weak self]` phá vỡ vòng này.',
     syntax: `// inout (copy-in / copy-out)
@@ -2291,6 +2352,112 @@ var errorMessage: String? = "Oops" // Có thể vừa isLoading=true vừa còn 
     ]
   },
   {
+    id: 'init-deinit',
+    track: 'types',
+    title: 'Khởi tạo (init, init?, convenience) & Hủy (deinit)',
+    summary: 'Memberwise init của struct, designated vs convenience init, failable init?, required init và deinit để kiểm tra memory leak.',
+    tags: ['init', 'deinit', 'Cơ bản'],
+    canonical: false,
+    expanded: true,
+    prereqs: ['struct-class-enum'],
+    mapPos: { x: 255, y: 230 },
+    definition: 'Swift bắt buộc **mọi stored property phải có giá trị hợp lệ trước khi `init` kết thúc** (Two-Phase Initialization). `struct` tự động có memberwise `init`, còn `class` không tự sinh mà phải tự viết `init` (hoặc gán giá trị mặc định). `deinit` chỉ tồn tại trên `class` và chạy ngay trước khi ARC giải phóng instance.',
+    mechanism: 'Trong `class`: `init` mặc định là **designated initializer** (chịu trách nhiệm khởi tạo toàn bộ property); `convenience init` là hàm khởi tạo phụ phải gọi `self.init(...)`. `init?` (failable) trả về `nil` nếu dữ liệu đầu vào không hợp lệ.',
+    syntax: `struct User {
+    let id: Int
+    var name: String
+    // Compiler tự sinh: User(id: Int, name: String)
+}
+
+final class Session {
+    let token: String
+    init?(token: String) {
+        guard !token.isEmpty else { return nil } // Failable init
+        self.token = token
+    }
+    convenience init?() {
+        self.init(token: "guest")
+    }
+    deinit {
+        print("Session deallocated — không bị memory leak!")
+    }
+}`,
+    whenToUse: [
+      'Đặt `print("deinit ...")` trong `ViewModel` / `ViewController` khi debug để xác nhận màn hình đã thực sự được giải phóng sau khi đóng.',
+      'Viết custom `init` cho `struct` bên trong `extension` nếu muốn **giữ lại** memberwise `init` mặc định.'
+    ],
+    whenNotToUse: [
+      'Không gọi các tác vụ bất đồng bộ nặng hoặc đăng ký notification trong `init` mà quên hủy trong `deinit`.'
+    ],
+    pitfalls: [
+      'Viết custom `init` trực tiếp trong thân `struct` sẽ làm **mất** memberwise `init` tự sinh của compiler.',
+      'Quên rằng `struct` và `enum` không có `deinit` (chỉ `class` và `actor` có).'
+    ],
+    goodExample: `struct Point { var x: Double; var y: Double }
+extension Point {
+    init(value: Double) { self.init(x: value, y: value) } // Vẫn giữ Point(x:y:)
+}`,
+    badExample: `class VM {
+    var title: String // Lỗi compile: class không tự sinh memberwise init!
+}`,
+    checklist: [
+      'Khi đóng màn hình, `deinit` của ViewModel có được gọi không (nếu không -> đang bị retain cycle)?',
+      'Đã viết custom `init` của `struct` trong `extension` nếu vẫn cần memberwise `init`?'
+    ]
+  },
+  {
+    id: 'type-casting',
+    track: 'types',
+    title: 'Ép kiểu (is, as, as?, as!) & Any / AnyObject',
+    summary: 'Kiểm tra kiểu lúc chạy với is, ép kiểu an toàn as?, upcast as, ép buộc as! và phân biệt Any vs AnyObject.',
+    tags: ['Type Casting', 'is/as?', 'Cơ bản'],
+    canonical: false,
+    expanded: true,
+    prereqs: ['init-deinit'],
+    mapPos: { x: 470, y: 230 },
+    definition: 'Swift cung cấp 4 toán tử kiểm tra và ép kiểu: `is` (kiểm tra kiểu trả `Bool`), `as` (upcast/bridging chắc chắn thành công lúc compile), `as?` (downcast an toàn trả Optional), và `as!` (downcast ép buộc — crash nếu sai kiểu). `Any` đại diện cho **mọi kiểu** (kể cả `struct`, `Int`, hàm); `AnyObject` chỉ đại diện cho **instance của `class`**.',
+    mechanism: 'Thường xuyên gặp khi xử lý `URLResponse` (`response as? HTTPURLResponse`), bắt lỗi cụ thể trong `catch`, hoặc làm việc với API Foundation/UIKit cũ trả về `[String: Any]`.',
+    syntax: `// 1. Downcast an toàn với as? (luôn ưu tiên)
+guard let http = response as? HTTPURLResponse else {
+    throw APIError.unknown
+}
+
+// 2. Kiểm tra kiểu với is và switch
+let items: [Any] = [42, "Swift", URL(string: "https://apple.com")!]
+for item in items {
+    switch item {
+    case let n as Int: print("Số: \\(n)")
+    case let s as String: print("Chuỗi: \\(s)")
+    default: break
+    }
+}
+
+// 3. AnyObject dùng cho class-only protocol (để hỗ trợ weak var delegate)
+protocol ScannerDelegate: AnyObject {
+    func didScan(_ code: String)
+}`,
+    whenToUse: [
+      'Luôn ưu tiên `as?` kết hợp `guard let` / `if let`.',
+      'Dùng `: AnyObject` cho delegate protocol để khai báo được `weak var delegate` tránh retain cycle.'
+    ],
+    whenNotToUse: [
+      'Tránh `as!` trừ khi chắc chắn 100% ở mức kiến trúc (ví dụ dequeue cell đã đăng ký cố định).',
+      'Tránh dùng `[String: Any]` cho JSON khi đã có `Codable` type-safe.'
+    ],
+    pitfalls: [
+      'Ép kiểu sai bằng `as!` -> crash runtime ngay lập tức.',
+      'Quên `: AnyObject` trên delegate protocol khiến compiler báo lỗi không cho gắn `weak`.'
+    ],
+    goodExample: `if let apiError = error as? APIError {
+    handle(apiError)
+}`,
+    badExample: `let http = response as! HTTPURLResponse // Crash nếu response không phải HTTP!`,
+    checklist: [
+      'Đã thay toàn bộ `as!` bằng `as?` an toàn chưa?',
+      'Delegate protocol đã gắn `: AnyObject` để dùng `weak` chưa?'
+    ]
+  },
+  {
     id: 'protocol-generics',
     track: 'types',
     title: 'Protocol, Generics, some vs any',
@@ -2298,8 +2465,8 @@ var errorMessage: String? = "Oops" // Có thể vừa isLoading=true vừa còn 
     tags: ['Protocol', 'Generics', 'some vs any'],
     canonical: false,
     expanded: false,
-    prereqs: ['struct-class-enum'],
-    mapPos: { x: 260, y: 230 },
+    prereqs: ['type-casting'],
+    mapPos: { x: 685, y: 230 },
     definition: '`protocol` định nghĩa bản hợp đồng hành vi mà bất kỳ `struct`, `class`, `enum` nào cũng có thể tuân thủ. `Generics` cho phép viết code tái sử dụng an toàn kiểu. `some Protocol` là opaque type (một kiểu cụ thể ẩn danh), còn `any Protocol` là existential type (hộp chứa bất kỳ kiểu nào tuân thủ protocol).',
     mechanism: 'Protocol Extension cung cấp implementation mặc định cho mọi type conform. `some` giữ được static type tại compile-time nên nhanh hơn và dùng được với `associatedtype`/`Self`; `any` linh hoạt cho mảng hỗn hợp nhưng tốn boxing overhead lúc runtime.',
     syntax: `protocol UserRepository {
@@ -2345,7 +2512,7 @@ let repo: any UserRepository = RemoteUserRepository()    // Existential`,
     canonical: false,
     expanded: false,
     prereqs: ['struct-class-enum', 'functions-closures'],
-    mapPos: { x: 480, y: 230 },
+    mapPos: { x: 1115, y: 230 },
     definition: 'ARC (Automatic Reference Counting) tự động giải phóng instance `class` khi số tham chiếu mạnh (`strong`) về 0. Access Control kiểm soát phạm vi nhìn thấy từ rộng đến hẹp: `open` -> `public` -> `internal` (mặc định) -> `fileprivate` -> `private`.',
     mechanism: 'Nếu A giữ strong B và B giữ strong A, reference count không bao giờ về 0 -> Memory Leak. Đánh dấu 1 chiều là `weak` (luôn là `var` Optional, tự thành `nil` khi đối tượng bị hủy) hoặc `unowned` (non-optional, crash nếu đối tượng đã hủy).',
     syntax: `class Owner { var pet: Pet? }
@@ -2381,14 +2548,14 @@ class Child { var parent: Parent? } // Strong reference cycle -> Memory Leak!`,
   },
   {
     id: 'error-handling',
-    track: 'types',
+    track: 'concurrency',
     title: 'Error Handling & Result<Success, Failure>',
     summary: 'Định nghĩa enum Error, LocalizedError, throws / do-try-catch, try? / try! và kiểu Result.',
     tags: ['throws', 'Result', 'Error'],
     canonical: false,
     expanded: false,
-    prereqs: ['struct-class-enum'],
-    mapPos: { x: 700, y: 230 },
+    prereqs: ['enum-protocols'],
+    mapPos: { x: 40, y: 590 },
     definition: 'Swift xử lý lỗi có cấu trúc thông qua protocol `Error` (thường dùng `enum`), từ khóa `throws`/`try`/`do-catch` cho luồng đồng bộ hoặc `async throws`, và kiểu `Result<Success, Failure>` cho callback hoặc lưu trữ kết quả.',
     mechanism: 'Hàm `throws` buộc caller phải xử lý tường minh bằng `do-catch`, chuyển tiếp lỗi bằng `try`, chuyển thành Optional bằng `try?`, hoặc khẳng định không lỗi bằng `try!` (nguy hiểm).',
     syntax: `enum APIError: Error, LocalizedError {
@@ -2439,7 +2606,7 @@ do {
     canonical: true,
     expanded: true,
     prereqs: ['struct-class-enum', 'protocol-generics'],
-    mapPos: { x: 920, y: 230 },
+    mapPos: { x: 900, y: 230 },
     definition: 'Trong Swift, `enum` và `struct` trở nên cực kỳ mạnh khi conform các Standard Library Protocol: `Equatable` (so sánh `==`), `Hashable` (băm để dùng làm key `Dictionary`, phần tử `Set`, route `NavigationStack`), `CaseIterable` (tự sinh mảng `.allCases`), `RawRepresentable` (ánh xạ raw value `String`/`Int`), `Comparable` (so sánh `<`/`>` để `.sorted()`), `Sendable` (an toàn đa luồng Swift 6).',
     mechanism: 'Swift Compiler **tự động tổng hợp (auto-synthesize)** `Equatable`, `Hashable`, `CaseIterable` và `Codable` nếu mọi associated value / stored property bên trong cũng conform protocol đó. Lưu ý: `Hashable` kế thừa từ `Equatable` (nếu `a == b` thì bắt buộc `hash(a) == hash(b)`).',
     syntax: `enum CardFilter: String, CaseIterable, Identifiable, Hashable, Sendable {
@@ -2482,6 +2649,49 @@ enum Rarity: Int, Comparable, Sendable {
 
   // ==================== TRACK 3: SWIFTUI & OBSERVATION ====================
   {
+    id: 'keypath-subscript',
+    track: 'swiftui',
+    title: 'KeyPath (\\.property) & Subscript',
+    summary: 'Hiểu bản chất ký hiệu \\.self, \\.dismiss, @Injected(\\.service), map(\\.name) và cách tự viết subscript[index].',
+    tags: ['KeyPath', 'subscript', 'Cơ bản'],
+    canonical: false,
+    expanded: true,
+    prereqs: ['protocol-generics'],
+    mapPos: { x: 40, y: 410 },
+    definition: '**KeyPath** (`\\Root.value` hoặc viết tắt `\\.value`) là một tham chiếu type-safe trỏ tới **một property cụ thể của một kiểu dữ liệu** mà chưa cần truy cập giá trị ngay. **Subscript** (`subscript(index:)`) cho phép một kiểu tự định nghĩa cú pháp ngoặc vuông `obj[key]` giống `Array` và `Dictionary`.',
+    mechanism: 'KeyPath được SwiftUI và các thư viện hiện đại dùng khắp nơi: `ForEach(items, id: \\.id)`, `@Environment(\\.dismiss)`, `users.map(\\.name)`, hay Factory `@Injected(\\.cardRepo)`. Swift phân loại `KeyPath` (chỉ đọc) và `WritableKeyPath` (đọc & ghi).',
+    syntax: `struct User { let name: String; var age: Int }
+let users = [User(name: "An", age: 22), User(name: "Bình", age: 25)]
+
+// 1. KeyPath truyền thẳng vào map thay cho closure { $0.name }
+let names = users.map(\\.name)      // ["An", "Bình"]
+let namePath: KeyPath<User, String> = \\User.name
+
+// 2. Custom subscript an toàn tránh crash out-of-bounds cho Array
+extension Collection {
+    subscript(safe index: Index) -> Element? {
+        indices.contains(index) ? self[index] : nil
+    }
+}
+let item = names[safe: 10]         // nil (không crash!)`,
+    whenToUse: [
+      'Dùng `\\.property` trong `map`, `ForEach(id:)`, `SortDescriptor`, `@Environment(\\.key)` để code cực gọn và an toàn kiểu.',
+      'Viết `subscript(safe:)` cho `Collection` để tránh crash index out of range.'
+    ],
+    whenNotToUse: [
+      'Không lạm dụng custom `subscript` khi một tên method rõ nghĩa (như `user(forID:)`) dễ đọc hơn.'
+    ],
+    pitfalls: [
+      'Thấy ký hiệu `\\.` trong SwiftUI (`\\.dismiss`, `\\.self`) mà chỉ học vẹt không hiểu đó chính là KeyPath.'
+    ],
+    goodExample: `let titles = articles.map(\\.title)
+let third = titles[safe: 2]`,
+    badExample: `let third = titles[2] // Crash nếu mảng chỉ có 2 phần tử!`,
+    checklist: [
+      'Đã hiểu rõ vì sao `ForEach(items, id: \\.self)` và `@Environment(\\.scenePhase)` đều dùng `\\.` chưa?'
+    ]
+  },
+  {
     id: 'swiftui-declarative',
     track: 'swiftui',
     title: 'SwiftUI Declarative UI & Modifier Order',
@@ -2489,8 +2699,8 @@ enum Rarity: Int, Comparable, Sendable {
     tags: ['SwiftUI', 'Expanded', 'Declarative'],
     canonical: false,
     expanded: true,
-    prereqs: ['protocol-generics'],
-    mapPos: { x: 40, y: 410 },
+    prereqs: ['keypath-subscript'],
+    mapPos: { x: 255, y: 410 },
     definition: 'SwiftUI là framework xây dựng giao diện theo hướng Declarative: UI là hàm của State (`UI = f(state)`). Thay vì thao tác trực tiếp lên control như UIKit, bạn mô tả giao diện ứng với từng trạng thái và SwiftUI tự diff & render lại `body`.',
     mechanism: 'Mỗi View Modifier bọc View cũ trong một kiểu `ModifiedContent` mới. Vì vậy **thứ tự modifier quyết định hoàn toàn kết quả hiển thị** (ví dụ `.padding()` trước `.background()` sẽ tô nền luôn vùng padding, còn ngược lại thì không).',
     syntax: `struct BadgeView: View {
@@ -2540,7 +2750,7 @@ enum Rarity: Int, Comparable, Sendable {
     canonical: true,
     expanded: true,
     prereqs: ['swiftui-declarative'],
-    mapPos: { x: 260, y: 410 },
+    mapPos: { x: 470, y: 410 },
     definition: 'SwiftUI dùng Property Wrapper để xác định **ai sở hữu dữ liệu** (Source of Truth) và **ai chỉ mượn/quan sát**. Chọn sai wrapper là nguồn gốc phổ biến nhất của lỗi mất state hoặc ViewModel bị khởi tạo lại.',
     mechanism: '`@State` lưu trữ value type cục bộ ngoài struct View. `@Binding` tạo kết nối 2 chiều (`$`) tới owner. `@StateObject` giữ vòng đời `ObservableObject` gắn với identity của View; `@ObservedObject` chỉ subscribe object truyền từ ngoài vào.',
     syntax: `struct ParentView: View {
@@ -2598,7 +2808,7 @@ struct ChildView: View {
     canonical: true,
     expanded: true,
     prereqs: ['swiftui-state-wrappers'],
-    mapPos: { x: 480, y: 410 },
+    mapPos: { x: 685, y: 410 },
     definition: '`@Observable` (iOS 17+) là Swift macro thay thế dần `ObservableObject` + `@Published`. SwiftUI tự động theo dõi chính xác property nào được đọc trong `body` và chỉ re-render khi đúng property đó thay đổi.',
     mechanism: 'Macro `@Observable` sinh mã tracking truy cập cấp property (per-property observation). Dùng `@ObservationIgnored` cho các biến phụ trợ như cache, logger, `cancellables` để tránh trigger UI update thừa. Trong View, dùng `@State` để sở hữu instance `@Observable` và `@Bindable` khi cần tạo `$binding`.',
     syntax: `import Observation
@@ -2653,7 +2863,7 @@ final class BadVM: ObservableObject { // Trộn 2 mô hình gây xung đột kh�
     canonical: true,
     expanded: true,
     prereqs: ['swiftui-state-wrappers'],
-    mapPos: { x: 700, y: 410 },
+    mapPos: { x: 900, y: 410 },
     definition: 'SwiftUI điều hướng bằng state qua `NavigationStack` + `NavigationPath` + `.navigationDestination(for:)`, hiển thị danh sách tối ưu bằng `List`/`LazyVStack` dựa trên `Identifiable`, và theo dõi vòng đời app qua `@main App` + `@Environment(\\.scenePhase)`.',
     mechanism: 'SwiftUI dùng `id` của `Identifiable` để diff danh sách và animate thêm/xóa chính xác. Khi `scenePhase` chuyển giữa `.active`, `.inactive`, `.background`, app có thể lưu state tạm hoặc tạm dừng tác vụ nặng để tiết kiệm pin.',
     syntax: `enum Route: Hashable { case detail(UUID), settings }
@@ -2710,7 +2920,7 @@ ForEach(rows) { row in Text(row.name) }`,
     canonical: false,
     expanded: true,
     prereqs: ['swiftui-nav-list'],
-    mapPos: { x: 920, y: 410 },
+    mapPos: { x: 1115, y: 410 },
     definition: 'Các kỹ thuật SwiftUI nâng cao giúp xây dựng Design System và UI phức tạp: `@ViewBuilder` (result builder nhận nhiều View con), `PreferenceKey` (truyền dữ liệu **ngược từ View con lên View cha** như chiều cao/vị trí scroll), `EnvironmentKey` (tự tạo `@Environment(\\.customKey)`), `GeometryReader` (đọc kích thước container), `@Namespace` (`matchedGeometryEffect`), `Charts` (vẽ biểu đồ native).',
     mechanism: 'Trong SwiftUI, dữ liệu đi từ Cha -> Con bằng `props` hoặc `@Environment`, còn đi ngược từ Con -> Cha bằng `PreferenceKey` (`.preference(key:value:)` kết hợp `.onPreferenceChange(...)`).',
     syntax: `// 1. @ViewBuilder cho container component tái sử dụng
@@ -2763,7 +2973,7 @@ func statusBadge(isPro: Bool) -> some View {
     canonical: true,
     expanded: true,
     prereqs: ['error-handling', 'functions-closures'],
-    mapPos: { x: 160, y: 590 },
+    mapPos: { x: 310, y: 590 },
     definition: '`async/await` cho phép viết code bất đồng bộ tuần tự, dễ đọc như code đồng bộ mà không chặn thread. `Task` là đơn vị công việc bất đồng bộ giúp mở ngữ cảnh async từ ngữ cảnh sync, hỗ trợ hủy hợp tác (Cooperative Cancellation).',
     mechanism: 'Khi gặp `await`, hàm tạm treo (suspend) và nhả thread cho công việc khác. `async let` chạy nhiều tác vụ con song song và tự hủy nếu scope thoát sớm. Dùng `withCheckedContinuation` để chuyển đổi API callback cũ sang `async`.',
     syntax: `// Chạy song song với async let
@@ -2821,7 +3031,7 @@ func pickImage() async -> UIImage? {
     canonical: true,
     expanded: true,
     prereqs: ['async-await-task'],
-    mapPos: { x: 480, y: 590 },
+    mapPos: { x: 580, y: 590 },
     definition: '`@MainActor` là global actor singleton có executor tương đương main dispatch queue, đảm bảo ở compile-time rằng code cập nhật UI luôn chạy trên main thread. `DispatchQueue` (GCD) là cơ chế hàng đợi FIFO cũ (serial/concurrent).',
     mechanism: 'Các member gắn `@MainActor` được serialize trên luồng chính. Lưu ý `@MainActor` vẫn có thể suspend tại điểm `await` (actor reentrancy). Với GCD, gọi `DispatchQueue.main.sync` từ chính main thread sẽ gây **deadlock** lập tức.',
     syntax: `@MainActor
@@ -2872,7 +3082,7 @@ DispatchQueue.global(qos: .userInitiated).async {
     canonical: true,
     expanded: true,
     prereqs: ['functions-closures', 'mainactor-gcd'],
-    mapPos: { x: 800, y: 590 },
+    mapPos: { x: 850, y: 590 },
     definition: 'Combine là framework lập trình reactive của Apple xử lý chuỗi giá trị bất đồng bộ theo thời gian: `Publisher` phát giá trị, `Operators` biến đổi/lọc luồng, `Subscriber` nhận kết quả, và `AnyCancellable` giữ vòng đời subscription.',
     mechanism: '`PassthroughSubject` chỉ phát sự kiện mới cho subscriber hiện tại; `CurrentValueSubject` giữ giá trị mới nhất và phát ngay cho subscriber mới. `subscribe(on:)` quyết định scheduler upstream bắt đầu làm việc; `receive(on:)` quyết định scheduler downstream nhận kết quả (thường là `DispatchQueue.main`).',
     syntax: `var cancellables = Set<AnyCancellable>()
@@ -3137,89 +3347,6 @@ final class HomeVM {
       'State flow có một chiều và dùng `ViewState<T>` tránh mâu thuẫn không?'
     ]
   },
-  {
-    id: 'camera-vision-pipeline',
-    track: 'frameworks',
-    title: 'Camera, Vision & Image Pipeline (AVFoundation, CoreImage, PhotosUI)',
-    summary: 'Quy trình quét ảnh thời gian thực: AVCaptureSession -> CVPixelBuffer/CMSampleBuffer -> Vision (VNDetectRectanglesRequest) -> CoreImage/CGImage & PhotosPicker.',
-    tags: ['AVFoundation', 'Vision', 'CoreImage', 'TCG Project'],
-    canonical: false,
-    expanded: true,
-    prereqs: ['uikit-interop', 'async-await-task'],
-    mapPos: { x: 900, y: 760 },
-    definition: 'Chuỗi framework xử lý camera & thị giác máy tính trên iOS: `AVFoundation` điều khiển phần cứng camera (`AVCaptureSession`), `CoreMedia`/`CoreVideo` truyền từng khung hình (`CMSampleBuffer`, `CVPixelBuffer`), `Vision` phát hiện hình chữ nhật/văn bản/thẻ (`VNDetectRectanglesRequest`, `VNImageRequestHandler`), `CoreImage`/`CoreGraphics` cắt và xử lý ảnh (`CIImage`, `CGImage`), còn `PhotosUI` (`PhotosPicker`) chọn ảnh từ thư viện không cần xin full quyền Photos.',
-    mechanism: 'Frame camera đi qua delegate `AVCaptureVideoDataOutputSampleBufferDelegate` trên một serial background queue (KHÔNG chạy trên Main Thread). Vision phân tích `CVPixelBuffer` để tìm tọa độ chuẩn hóa (0...1, gốc tọa độ dưới-trái!), rồi chuyển kết quả về `@MainActor` để vẽ khung overlay.',
-    syntax: `// Phát hiện khung hình chữ nhật (thẻ bài, tài liệu) bằng Vision
-let request = VNDetectRectanglesRequest()
-request.minimumConfidence = 0.8
-request.maximumObservations = 1
-
-let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: .right)
-try handler.perform([request])
-if let rect = request.results?.first {
-    // Tọa độ Vision nằm trong hệ [0, 1] gốc dưới-trái
-    print(rect.boundingBox)
-}`,
-    whenToUse: [
-      '`AVFoundation` + `Vision`: quét thẻ, quét tài liệu, OCR thời gian thực qua camera.',
-      '`PhotosPicker` (`PhotosUI`): chọn ảnh từ thư viện an toàn quyền riêng tư (out-of-process picker).'
-    ],
-    whenNotToUse: [
-      'Không chạy `VNImageRequestHandler.perform` hoặc xử lý `CIImage` nặng trên `@MainActor` -> giật camera preview ngay lập tức.'
-    ],
-    pitfalls: [
-      'Nhầm hệ tọa độ Vision (gốc dưới-trái, chuẩn hóa 0..1) với hệ tọa độ UIKit/SwiftUI (gốc trên-trái, pixel/point).',
-      'Quên cấu hình `NSCameraUsageDescription` trong `Info.plist` -> app crash ngay khi mở camera.'
-    ],
-    goodExample: `// Luôn kiểm tra quyền camera trước khi startRunning() trên sessionQueue nền`,
-    badExample: `captureSession.startRunning() // Gọi trực tiếp trên Main Thread gây khựng UI!`,
-    checklist: [
-      'Xử lý frame camera và Vision đã chạy trên background queue riêng chưa?',
-      'Đã quy đổi tọa độ Vision (gốc dưới-trái) sang SwiftUI (gốc trên-trái) chính xác chưa?'
-    ]
-  },
-  {
-    id: 'widgetkit-system-frameworks',
-    track: 'frameworks',
-    title: 'WidgetKit, AppIntents, StoreKit & System Frameworks',
-    summary: 'Home Screen Widget (TimelineProvider), tương tác bằng AppIntents (@Parameter, AppEnum), StoreKit 2, CryptoKit, Keychain, DeviceCheck, Network & BackgroundTasks.',
-    tags: ['WidgetKit', 'AppIntents', 'StoreKit', 'TCG Project'],
-    canonical: false,
-    expanded: true,
-    prereqs: ['mvvm-architecture'],
-    mapPos: { x: 1115, y: 760 },
-    definition: 'Hệ sinh thái framework mở rộng ứng dụng ra ngoài màn hình chính: `WidgetKit` dựng Widget bằng `TimelineProvider` (chạy ở tiến trình Extension riêng); `AppIntents` (`@Parameter`, `AppEnum`) cho phép bấm nút tương tác ngay trên Widget/Siri/Shortcuts; `StoreKit` (`Product`, `Transaction`) quản lý mua hàng In-App; `CryptoKit`/`Security`/`DeviceCheck` lo bảo mật & Keychain; `Network` (`NWPathMonitor`) theo dõi kết nối; `BackgroundTasks` chạy đồng bộ nền.',
-    mechanism: 'Widget Extension là một target độc lập có giới hạn RAM rất chặt (~30MB), chia sẻ dữ liệu với app chính qua **App Groups** (`UserDefaults(suiteName:)` hoặc Core Data đặt trong shared container).',
-    syntax: `// AppIntent cho phép tương tác trực tiếp từ Widget / Shortcuts
-struct RefreshCardIntent: AppIntent {
-    static var title: LocalizedStringResource = "Làm mới thẻ"
-    @Parameter(title: "Bộ lọc") var filter: CardFilterAppEnum
-
-    func perform() async throws -> some IntentResult {
-        // Cập nhật dữ liệu chia sẻ trong App Group
-        return .result()
-    }
-}`,
-    whenToUse: [
-      '`WidgetKit` + `AppIntents`: đưa thông tin quan trọng (giá thẻ, tiến độ, nhắc nhở) ra Home Screen/Lock Screen.',
-      '`StoreKit 2`: bán gói Pro/Subscription với `async/await` và xác thực `Transaction` tự động.',
-      '`NWPathMonitor` (`Network`): phát hiện offline/online chính xác thay vì tự ping thủ công.'
-    ],
-    whenNotToUse: [
-      'Không thực hiện tác vụ tốn RAM hoặc tải ảnh gốc độ phân giải quá lớn bên trong Widget Extension (hệ điều hành sẽ kill widget ngay).'
-    ],
-    pitfalls: [
-      'Quên bật **App Groups** cho cả App Target và Widget Target -> Widget không đọc được dữ liệu từ app chính.',
-      'Quên gọi `await transaction.finish()` trong StoreKit 2 sau khi mở khóa quyền lợi người dùng.'
-    ],
-    goodExample: `// Chia sẻ dữ liệu App <-> Widget qua App Group container chuẩn
-let sharedDefaults = UserDefaults(suiteName: "group.com.app.shared")`,
-    badExample: `// Đọc UserDefaults.standard trong Widget rồi thắc mắc sao không thấy dữ liệu của app chính!`,
-    checklist: [
-      'App Target và Widget Target đã chung App Group chưa?',
-      'StoreKit 2 đã lắng nghe `Transaction.updates` ngay khi app khởi động chưa?'
-    ]
-  },
 
   // ==================== TRACK 6: TOOLING & BEST PRACTICES ====================
   {
@@ -3464,34 +3591,14 @@ const FRAMEWORKS = [
     topicId: 'xcode-debugging'
   },
   {
-    id: 'fw-widgetkit',
-    name: 'WidgetKit & AppIntents',
-    badge: 'Home Screen & Siri',
-    tone: 'success',
-    summary: 'Đưa dữ liệu ra Home Screen / Lock Screen và cho phép người dùng bấm tương tác trực tiếp bằng AppIntents.',
-    keyAPIs: ['Widget & TimelineProvider', 'AppIntent, @Parameter, AppEnum', 'App Groups (Shared Container)', 'WidgetCenter.shared.reloadAllTimelines()'],
-    bestFor: 'Widget theo dõi số liệu, phím tắt tương tác nhanh và tích hợp Siri / Shortcuts.',
-    topicId: 'widgetkit-system-frameworks'
-  },
-  {
-    id: 'fw-vision-av',
-    name: 'AVFoundation, Vision & CoreImage',
-    badge: 'Camera & AI Vision',
-    tone: 'accent',
-    summary: 'Pipeline quét camera thời gian thực, nhận diện khung hình chữ nhật/thẻ/chữ và xử lý ảnh độ trễ thấp.',
-    keyAPIs: ['AVCaptureSession & SampleBufferDelegate', 'VNDetectRectanglesRequest & VNImageRequestHandler', 'CVPixelBuffer, CMSampleBuffer', 'CIImage, CGImage, PhotosPicker'],
-    bestFor: 'Tính năng quét thẻ (Card Scanner), OCR, xử lý ảnh và chọn ảnh an toàn qua PhotosUI.',
-    topicId: 'camera-vision-pipeline'
-  },
-  {
     id: 'fw-storekit-system',
     name: 'StoreKit 2, Charts & System Security',
     badge: 'Monetization & System',
     tone: 'info',
     summary: 'Mua hàng In-App, biểu đồ native Swift Charts và bộ framework bảo mật/hệ thống iOS.',
     keyAPIs: ['StoreKit (Product, Transaction)', 'Swift Charts & Lottie', 'CryptoKit, Security (Keychain), DeviceCheck', 'Network (NWPathMonitor), BackgroundTasks, FirebaseRemoteConfig'],
-    bestFor: 'Paywall/Subscription, vẽ biểu đồ giá, bảo vệ token và cấu hình tính năng từ xa.',
-    topicId: 'widgetkit-system-frameworks'
+    bestFor: 'Paywall/Subscription, vẽ biểu đồ, bảo vệ token và cấu hình tính năng từ xa.',
+    topicId: 'foundation-networking'
   },
   {
     id: 'fw-factory-xctest',
@@ -4121,27 +4228,49 @@ func decodeHeavyImage(_ data: Data) async -> UIImage? {
 }`
   },
   {
-    id: 'kw-widgetkit-appintents',
-    term: 'WidgetKit & AppIntents (@Parameter, AppEnum)',
-    category: 'Apple Frameworks',
-    topicId: 'widgetkit-system-frameworks',
-    question: 'WidgetKit chạy thế nào và AppIntents liên quan gì tới Widget?',
-    whatIsIt: '`WidgetKit` không chạy live liên tục như app chính mà hoạt động bằng **`TimelineProvider`** (tạo trước các mốc thời gian snapshot để tiết kiệm pin). Từ iOS 17+, **`AppIntents`** (`@Parameter`, `AppEnum`) cho phép người dùng bấm `Button(intent:)` tương tác trực tiếp ngay trên Widget mà không cần mở app.',
-    misconception: 'Widget chạy ở một tiến trình (Extension) riêng biệt với giới hạn bộ nhớ cực thấp (~30MB) và **không tự chia sẻ `UserDefaults.standard`** với app chính — bắt buộc phải cấu hình **App Groups**.',
-    code: `Button(intent: RefreshCardIntent()) {
-    Label("Làm mới", systemImage: "arrow.clockwise")
+    id: 'kw-init-deinit',
+    term: 'init, init?, convenience & deinit',
+    category: 'Swift Core',
+    topicId: 'init-deinit',
+    question: 'init của struct khác gì class? Và deinit dùng để làm gì?',
+    whatIsIt: '`struct` tự động có memberwise `init` cho tất cả property; `class` phải tự viết `init` (designated) hoặc `convenience init` (phụ trợ gọi sang `self.init`). `init?` là failable initializer có thể trả `nil`. `deinit` chỉ có trên `class`/`actor`, chạy ngay trước khi ARC giải phóng bộ nhớ.',
+    misconception: 'Nếu bạn viết custom `init` trực tiếp trong thân `struct`, compiler sẽ **không tạo** memberwise `init` nữa — hãy đặt custom `init` trong `extension` để giữ lại cả hai!',
+    code: `final class VM {
+    deinit { print("VM đã được giải phóng — không leak!") }
 }`
   },
   {
-    id: 'kw-vision-avfoundation',
-    term: 'AVFoundation & Vision (VNDetectRectanglesRequest)',
-    category: 'Apple Frameworks',
-    topicId: 'camera-vision-pipeline',
-    question: 'Luồng xử lý quét thẻ/ảnh bằng AVFoundation + Vision hoạt động thế nào?',
-    whatIsIt: '`AVFoundation` (`AVCaptureSession`) lấy luồng khung hình từ camera dưới dạng `CMSampleBuffer` / `CVPixelBuffer`, sau đó đẩy vào `Vision` (`VNImageRequestHandler` + `VNDetectRectanglesRequest`) để AI nhận diện khung hình chữ nhật hoặc chữ trên thiết bị (on-device, không cần mạng).',
-    misconception: 'Hệ tọa độ kết quả của Vision có gốc **(0, 0) nằm ở góc DƯỚI-TRÁI** (ngược trục Y với UIKit/SwiftUI là trên-trái) — rất dễ vẽ lệch khung overlay nếu quên đảo trục `1 - y`!',
-    code: `let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .right)
-try handler.perform([VNDetectRectanglesRequest()])`
+    id: 'kw-type-casting',
+    term: 'is, as, as?, as! & Any / AnyObject',
+    category: 'Types & Protocol',
+    topicId: 'type-casting',
+    question: 'Phân biệt as, as?, as! và Any vs AnyObject?',
+    whatIsIt: '`is` kiểm tra kiểu (`Bool`), `as` upcast chắc chắn hợp lệ, `as?` downcast an toàn trả Optional (luôn ưu tiên), `as!` ép buộc (crash nếu sai). `Any` chứa mọi kiểu dữ liệu Swift; `AnyObject` chỉ chứa instance của `class` (thường dùng cho `: AnyObject` trên delegate protocol để gắn `weak`).',
+    misconception: 'Đừng dùng `as!` cho `URLResponse` hay JSON từ mạng — luôn dùng `guard let http = response as? HTTPURLResponse else { ... }`.',
+    code: `if let http = response as? HTTPURLResponse {
+    print(http.statusCode)
+}`
+  },
+  {
+    id: 'kw-string-index',
+    term: 'String.Index & Substring',
+    category: 'Swift Core',
+    topicId: 'string-unicode',
+    question: 'Tại sao Swift không cho lấy ký tự bằng `str[0]`?',
+    whatIsIt: 'Vì `String` trong Swift lưu Unicode UTF-8 nơi 1 ký tự hiển thị (như `"ế"` hay emoji `"🇻🇳"`) có độ dài byte khác nhau. Truy cập bằng số nguyên sẽ sai hoặc chậm O(n) âm thầm, nên Swift ép dùng `String.Index`, `.first`, `.prefix(n)` để lập trình viên ý thức rõ chi phí.',
+    misconception: 'Kết quả cắt chuỗi trả về `Substring` vẫn giữ tham chiếu tới bộ nhớ của `String` gốc — hãy bọc `String(sub)` nếu cần lưu lâu dài.',
+    code: `let s = "Swift 🇻🇳"
+let firstWord = String(s.prefix(5)) // "Swift"`
+  },
+  {
+    id: 'kw-keypath-subscript',
+    term: 'KeyPath (\\.property) & subscript',
+    category: 'Swift Core',
+    topicId: 'keypath-subscript',
+    question: 'Ký hiệu `\\.self`, `\\.dismiss`, `\\.name` trong Swift là gì?',
+    whatIsIt: 'Đó là **KeyPath** — tham chiếu an toàn kiểu trỏ tới một property của một type (ví dụ `\\User.name`, viết tắt `\\.name`). Còn **`subscript`** cho phép tự định nghĩa cú pháp `[index]` như `array[safe: 5]` để tránh crash out-of-bounds.',
+    misconception: 'KeyPath không phải String nên nếu bạn đổi tên property, compiler sẽ báo lỗi ngay lập tức — an toàn hơn hẳn reflection kiểu chuỗi.',
+    code: `let names = users.map(\\.name) // Gọn hơn users.map { $0.name }`
   },
   {
     id: 'kw-factory-di',
@@ -4541,17 +4670,27 @@ const FLASHCARDS = [
     a: '`Mutex` khóa truy cập đồng bộ siêu nhẹ giữa các thread trong Swift 6 mà không cần đổi hàm sang `async`. Rủi ro của `@unchecked Sendable`: nếu chỉ gắn để tắt cảnh báo compiler mà không có `Mutex`/lock bảo vệ thật bên trong sẽ gây **data race crash** lúc chạy.'
   },
   {
-    id: 'fc-61', topicId: 'widgetkit-system-frameworks', track: 'frameworks', kind: 'Framework',
-    q: 'WidgetKit chia sẻ dữ liệu với app chính bằng cách nào và `AppIntents` dùng để làm gì trong Widget?',
-    a: 'Widget chạy ở Extension riêng nên phải chia sẻ dữ liệu qua **App Groups** (`UserDefaults(suiteName:)` hoặc Core Data shared container). `AppIntents` (`@Parameter`, `AppEnum`) cho phép tạo nút bấm tương tác trực tiếp ngay trên Widget mà không cần mở app.'
+    id: 'fc-61', topicId: 'init-deinit', track: 'types', kind: 'Khái niệm',
+    q: 'Tại sao viết custom `init` trong thân `struct` làm mất memberwise `init`? Cách giữ lại cả hai là gì? Và `deinit` dùng khi nào?',
+    a: 'Compiler chỉ tự sinh memberwise `init` nếu trong thân `struct` không có custom `init`. Để giữ lại cả hai, hãy viết custom `init` bên trong `extension MyStruct`. `deinit` chỉ có trên `class`/`actor`, rất hữu ích để kiểm tra ViewModel có bị memory leak hay không.'
   },
   {
-    id: 'fc-62', topicId: 'camera-vision-pipeline', track: 'frameworks', kind: 'Code & Pitfall',
-    q: 'Hai lỗi kinh điển nhất khi dùng `AVFoundation` + `Vision` (`VNDetectRectanglesRequest`) là gì?',
-    a: '1. Chạy `captureSession.startRunning()` hoặc `VNImageRequestHandler.perform` trên Main Thread làm giật/đơ camera.\n2. Quên quy đổi hệ tọa độ của Vision (gốc `(0, 0)` ở **dưới-trái**, chuẩn hóa `0...1`) sang UIKit/SwiftUI (gốc **trên-trái**).'
+    id: 'fc-62', topicId: 'type-casting', track: 'types', kind: 'So sánh',
+    q: 'Phân biệt `as`, `as?`, `as!` và `Any` vs `AnyObject` trong Swift?',
+    a: '`as` là upcast chắc chắn thành công lúc compile; `as?` là downcast an toàn trả về Optional; `as!` ép buộc và crash nếu sai kiểu. `Any` đại diện mọi kiểu (kể cả `struct`, `Int`), còn `AnyObject` chỉ đại diện instance của `class` (dùng cho delegate protocol để gắn `weak`).'
   },
   {
-    id: 'fc-63', topicId: 'di-testing-swift6', track: 'tooling', kind: 'Framework',
+    id: 'fc-63', topicId: 'string-unicode', track: 'core', kind: 'Khái niệm',
+    q: 'Tại sao Swift không cho viết `str[0]` trên `String`, và lưu ý gì khi giữ `Substring`?',
+    a: 'Vì `String` trong Swift dùng Unicode UTF-8 (mỗi ký tự hiển thị/emoji chiếm số byte khác nhau) nên truy cập theo `Int` không thể O(1) — phải dùng `String.Index`, `.first`, `.prefix(n)`. `Substring` dùng chung bộ nhớ với `String` gốc, nên cần ép `String(sub)` nếu lưu trữ lâu dài.'
+  },
+  {
+    id: 'fc-64', topicId: 'keypath-subscript', track: 'swiftui', kind: 'Khái niệm',
+    q: 'Ký hiệu `\\.self`, `\\.dismiss`, `users.map(\\.name)` trong Swift là gì và lợi ích của nó?',
+    a: 'Đó là **KeyPath** — tham chiếu an toàn kiểu (type-safe) trỏ tới một property của kiểu dữ liệu (`\\Root.property`). Nó giúp code cực gọn trong SwiftUI (`ForEach`, `@Environment`, `map`) và được compiler kiểm tra lúc biên dịch nếu đổi tên property.'
+  },
+  {
+    id: 'fc-65', topicId: 'di-testing-swift6', track: 'tooling', kind: 'Framework',
     q: '`@testable import` trong XCTest mở quyền truy cập tới mức Access Control nào? Và `Factory` (`@Injected`) giúp gì cho Unit Test?',
     a: '`@testable import` cho phép target Test truy cập các thành phần mức **`internal`** (không mở được `private`/`fileprivate`). `Factory` cho phép thay thế dependency thật bằng Mock qua `Container.shared.service.register { Mock() }` mà không sửa code production.'
   }
@@ -4643,12 +4782,12 @@ const FLASHCARDS = [
     'while','repeat','break','continue','struct','class','enum','protocol','extension',
     'final','override','mutating','inout','defer','try','catch','throw','throws','rethrows',
     'do','async','await','actor','nonisolated','some','any','where','import','private','fileprivate',
-    'internal','public','open','weak','unowned','static','lazy','init','self','Self',
+    'internal','public','open','weak','unowned','static','lazy','init','deinit','convenience','required','subscript','self','Self',
     'super','nil','true','false','as','is','typealias','associatedtype'
   ]);
 
   const SWIFT_TYPES = new Set([
-    'Int','Double','Float','String','Character','Bool','Void','Array','Set','Dictionary',
+    'Int','Double','Float','String','Substring','Character','Bool','Void','Any','AnyObject','KeyPath','Array','Set','Dictionary',
     'Optional','Error','Result','Data','Date','URL','UUID','Task','MainActor','Sendable','View','Text',
     'VStack','HStack','ZStack','List','ForEach','Button','Toggle','TextField','NavigationStack',
     'NavigationPath','ProgressView','EmptyView','Binding','ObservableObject','Publisher',
