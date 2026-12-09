@@ -1313,7 +1313,7 @@ code.inline-code {
 .syn-comment { color: var(--syn-comment); font-style: italic; }
 
 /* ============================================================
-   Topic Detail Drawer & Search Modal
+   Topic Detail iOS-Style Bottom Sheet & Search Modal
    ============================================================ */
 .drawer-backdrop,
 .modal-backdrop {
@@ -1321,8 +1321,14 @@ code.inline-code {
   inset: 0;
   z-index: 80;
   background: rgba(9, 13, 20, 0.56);
+  backdrop-filter: blur(3px);
   display: none;
-  justify-content: flex-end;
+}
+
+.drawer-backdrop {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 24px 16px 0;
 }
 
 .drawer-backdrop.open,
@@ -1337,13 +1343,44 @@ code.inline-code {
 }
 
 .drawer-panel {
-  width: min(760px, 100vw);
-  height: 100vh;
+  width: min(1140px, 96vw);
+  height: calc(100vh - 24px);
+  height: calc(100dvh - 24px);
   background: var(--bg-surface);
-  border-left: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-subtle);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0.6;
+    transform: translateY(44px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer-backdrop.open .drawer-panel {
+    animation: sheetSlideUp 260ms var(--ease-ui) both;
+  }
+}
+
+.sheet-grabber {
+  width: 42px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  opacity: 0.55;
+  margin: 10px auto 2px;
+  flex-shrink: 0;
 }
 
 .drawer-header {
@@ -1351,25 +1388,39 @@ code.inline-code {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 24px;
+  padding: 10px 28px 16px;
   border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 .drawer-body {
-  padding: 24px 28px 48px;
+  padding: 24px 32px 56px;
   overflow-y: auto;
   overscroll-behavior: contain;
   flex: 1;
 }
 
+.drawer-media-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 24px;
+}
+
+.drawer-media-grid .audio-box,
+.drawer-media-grid .video-card {
+  margin-bottom: 0;
+  height: 100%;
+}
+
 .drawer-section {
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 .drawer-section h3 {
   margin: 0 0 8px;
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   font-weight: 700;
   color: var(--ink-primary);
 }
@@ -1377,9 +1428,9 @@ code.inline-code {
 .drawer-section p,
 .drawer-section li {
   color: var(--ink-secondary);
-  font-size: 0.92rem;
-  line-height: 1.62;
-  max-width: 74ch;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  max-width: 82ch;
 }
 
 .drawer-section ul {
@@ -1869,7 +1920,28 @@ code.inline-code {
   }
 }
 
+@media (max-width: 960px) {
+  .drawer-media-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
+  .drawer-backdrop {
+    padding: 14px 0 0;
+  }
+  .drawer-panel {
+    width: 100vw;
+    height: calc(100vh - 14px);
+    height: calc(100dvh - 14px);
+    border-radius: 18px 18px 0 0;
+  }
+  .drawer-header {
+    padding: 8px 18px 12px;
+  }
+  .drawer-body {
+    padding: 18px 18px 44px;
+  }
   .topbar {
     height: auto;
     flex-wrap: wrap;
@@ -2186,9 +2258,10 @@ code.inline-code {
     </section>
   </main>
 
-  <!-- Topic Detail Slide-Over Drawer -->
+  <!-- Topic Detail iOS-Style Bottom Sheet -->
   <div class="drawer-backdrop" id="topicDrawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
     <div class="drawer-panel">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="drawer-header">
         <div>
           <div id="drawerTrackBadge" style="font-size:0.78rem;font-weight:700;color:var(--accent-ink);margin-bottom:2px;"></div>
@@ -6259,8 +6332,10 @@ const AudioPlayer = (function () {
         </div>
       </div>
 
-      <div id="drawerAudioSlot">${renderDrawerAudioBox(topic)}</div>
-      ${renderDrawerVideoCard(topic)}
+      <div class="drawer-media-grid">
+        <div id="drawerAudioSlot">${renderDrawerAudioBox(topic)}</div>
+        ${renderDrawerVideoCard(topic)}
+      </div>
 
       <div class="drawer-section">
         <h3>1. Định nghĩa chuẩn</h3>
@@ -6342,6 +6417,7 @@ const AudioPlayer = (function () {
     const backdrop = document.getElementById('topicDrawer');
     backdrop.classList.add('open');
     backdrop.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
     document.getElementById('closeDrawerBtn').focus();
   }
 
@@ -6349,6 +6425,7 @@ const AudioPlayer = (function () {
     const backdrop = document.getElementById('topicDrawer');
     backdrop.classList.remove('open');
     backdrop.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
     if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
       lastFocusedEl.focus();
     }
