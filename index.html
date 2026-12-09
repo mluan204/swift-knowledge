@@ -5182,7 +5182,7 @@ const AudioPlayer = (function () {
   const PREF_KEY = 'swift_atlas_audio_prefs_v1';
   const supported = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 
-  let prefs = { rate: 1.0, voiceURI: '' };
+  let prefs = { rate: 1.0, voiceURI: '', mode: 'vi_pure' }; // 'vi_pure' | 'bilingual'
   try {
     const raw = localStorage.getItem(PREF_KEY);
     if (raw) prefs = { ...prefs, ...JSON.parse(raw) };
@@ -5240,23 +5240,221 @@ const AudioPlayer = (function () {
     }
   }
 
+  // Curated Vietnamese lecturer replacements so vi-VN voice never stumbles on English/CamelCase terms
+  const VI_PURE_MAP = [
+    [/NSPersistentContainer/gi, 'bộ chứa lưu trữ Co Đa-ta'],
+    [/NSManagedObjectContext/gi, 'ngữ cảnh quản lý đối tượng Co Đa-ta'],
+    [/NSManagedObjectID/gi, 'mã định danh đối tượng Co Đa-ta'],
+    [/NSManagedObject/gi, 'đối tượng bản ghi Co Đa-ta'],
+    [/NSFetchRequest/gi, 'yêu cầu truy vấn dữ liệu'],
+    [/NSSortDescriptor/gi, 'bộ mô tả sắp xếp'],
+    [/NSPredicate/gi, 'bộ lọc điều kiện'],
+    [/Core Data|CoreData/gi, 'Co Đa-ta'],
+    [/SwiftData/gi, 'Xờ-uýp Đa-ta'],
+    [/UIViewRepresentable/gi, 'cầu nối nhúng giao diện U I Kít vào Xờ-uýp U I'],
+    [/UIHostingController/gi, 'bộ bọc Xờ-uýp U I vào U I Kít'],
+    [/UIViewController/gi, 'bộ điều khiển màn hình U I Kít'],
+    [/PassthroughSubject/gi, 'luồng phát sự kiện trực tiếp'],
+    [/CurrentValueSubject/gi, 'luồng phát giữ giá trị hiện tại'],
+    [/AnyCancellable/gi, 'đối tượng quản lý hủy luồng'],
+    [/ObservableObject/gi, 'đối tượng có thể quan sát'],
+    [/@ObservationIgnored/gi, 'bỏ qua theo dõi thuộc tính'],
+    [/@Observable/gi, 'cơ chế tự động quan sát mới'],
+    [/@StateObject/gi, 'trạng thái sở hữu đối tượng'],
+    [/@ObservedObject/gi, 'quan sát đối tượng truyền vào'],
+    [/@EnvironmentObject/gi, 'đối tượng môi trường chia sẻ toàn cây'],
+    [/@Environment/gi, 'giá trị môi trường hệ thống'],
+    [/@AppStorage/gi, 'lưu trữ cấu hình ứng dụng'],
+    [/@SceneStorage/gi, 'lưu trữ theo khung cảnh'],
+    [/@FocusState/gi, 'trạng thái tiêu điểm bàn phím'],
+    [/@Binding/gi, 'liên kết hai chiều'],
+    [/@Bindable/gi, 'cho phép tạo liên kết hai chiều'],
+    [/@State/gi, 'trạng thái cục bộ của giao diện'],
+    [/@MainActor/gi, 'luồng giao diện chính'],
+    [/@ViewBuilder/gi, 'bộ dựng nhiều thành phần giao diện'],
+    [/@discardableResult/gi, 'cho phép bỏ qua kết quả trả về'],
+    [/@unchecked\s+Sendable/gi, 'tự cam kết an toàn đa luồng'],
+    [/@concurrent/gi, 'chạy trên luồng nền song song'],
+    [/@preconcurrency/gi, 'tương thích ngược đa luồng'],
+    [/@testable\s+import/gi, 'nhập mô-đun để kiểm thử nội bộ'],
+    [/@escaping/gi, 'hàm đóng thoát khỏi phạm vi'],
+    [/@Injected/gi, 'tiêm phụ thuộc tự động'],
+    [/@Published/gi, 'thuộc tính tự phát thay đổi'],
+    [/withCheckedContinuation|withCheckedThrowingContinuation/gi, 'cầu nối chuyển hàm gọi lại sang bất đồng bộ'],
+    [/DispatchQueue\.main\.sync/gi, 'đẩy đồng bộ lên hàng đợi chính'],
+    [/DispatchQueue\.main\.async/gi, 'đẩy bất đồng bộ lên hàng đợi chính'],
+    [/DispatchQueue/gi, 'hàng đợi thực thi G C D'],
+    [/NavigationStack/gi, 'ngăn xếp điều hướng'],
+    [/NavigationPath/gi, 'đường dẫn điều hướng'],
+    [/LazyVStack/gi, 'danh sách dọc tải lười'],
+    [/GeometryReader/gi, 'bộ đọc kích thước khung chứa'],
+    [/PreferenceKey/gi, 'khóa truyền dữ liệu ngược từ con lên cha'],
+    [/EnvironmentKey/gi, 'khóa môi trường tùy chỉnh'],
+    [/ViewModifier/gi, 'bộ chỉnh sửa giao diện'],
+    [/HTTPURLResponse/gi, 'phản hồi H T T P'],
+    [/URLSession/gi, 'trình gọi mạng hệ thống'],
+    [/JSONDecoder/gi, 'bộ giải mã J S O N'],
+    [/CodingKeys/gi, 'khóa ánh xạ J S O N'],
+    [/UserDefaults/gi, 'bộ nhớ cấu hình cục bộ'],
+    [/FileManager/gi, 'trình quản lý tệp'],
+    [/Keychain/gi, 'két bảo mật hệ thống'],
+    [/LocalizedError/gi, 'giao thức lỗi có mô tả thân thiện'],
+    [/CustomStringConvertible/gi, 'giao thức chuyển sang chuỗi mô tả'],
+    [/CaseIterable/gi, 'giao thức duyệt toàn bộ trường hợp'],
+    [/RawRepresentable/gi, 'giao thức ánh xạ giá trị thô'],
+    [/Identifiable/gi, 'giao thức có mã định danh ổn định'],
+    [/Hashable/gi, 'giao thức hỗ trợ băm'],
+    [/Equatable/gi, 'giao thức so sánh bằng'],
+    [/Comparable/gi, 'giao thức so sánh thứ tự'],
+    [/Sendable/gi, 'an toàn truyền đa luồng'],
+    [/Codable/gi, 'giao thức mã hóa và giải mã'],
+    [/Copy-on-Write|CoW/gi, 'cơ chế chỉ sao chép khi thay đổi'],
+    [/Cooperative Cancellation/gi, 'hủy tác vụ hợp tác'],
+    [/async\s*\/\s*await|async\s+await/gi, 'cơ chế bất đồng bộ chờ kết quả'],
+    [/\bnonisolated\b/gi, 'không bị cô lập'],
+    [/\bisolated\b/gi, 'được cô lập'],
+    [/\bTask\.detached\b/gi, 'tác vụ tách biệt hoàn toàn'],
+    [/\bTaskGroup\b/gi, 'nhóm tác vụ song song'],
+    [/\basync let\b/gi, 'khai báo chạy song song'],
+    [/\bguard let\b/gi, 'kiểm tra thoát sớm'],
+    [/\bif let\b/gi, 'mở hộp điều kiện'],
+    [/\bguard\b/gi, 'câu lệnh kiểm tra thoát sớm'],
+    [/\bcompactMap\b/gi, 'hàm biến đổi và lọc bỏ giá trị rỗng'],
+    [/\bflatMap\b/gi, 'hàm làm phẳng mảng lồng nhau'],
+    [/\bfilter\b/gi, 'hàm lọc phần tử'],
+    [/\breduce\b/gi, 'hàm gom mảng thành một giá trị'],
+    [/\benumerated\b/gi, 'duyệt kèm chỉ số'],
+    [/\bweak self\b/gi, 'tham chiếu yếu tới chính nó'],
+    [/\bunowned self\b/gi, 'tham chiếu không sở hữu'],
+    [/\bretain cycle\b/gi, 'vòng tham chiếu mạnh'],
+    [/\bmemory leak\b/gi, 'rò rỉ bộ nhớ'],
+    [/\bdata race\b/gi, 'xung đột dữ liệu đa luồng'],
+    [/\bdeadlock\b/gi, 'treo khóa luồng'],
+    [/\bvalue type\b/gi, 'kiểu giá trị'],
+    [/\breference type\b/gi, 'kiểu tham chiếu'],
+    [/\bsource of truth\b/gi, 'nguồn dữ liệu gốc'],
+    [/\bproperty wrapper\b/gi, 'bộ bọc thuộc tính'],
+    [/\bside effects?\b/gi, 'tác dụng phụ'],
+    [/\bcompile-time\b/gi, 'lúc biên dịch'],
+    [/\bruntime\b/gi, 'lúc chạy ứng dụng'],
+    [/\bmain thread\b/gi, 'luồng chính'],
+    [/\bbackground context\b/gi, 'ngữ cảnh nền'],
+    [/\bbackground queue\b/gi, 'hàng đợi nền'],
+    [/\bbackground\b/gi, 'chạy nền'],
+    [/\bdeclarative\b/gi, 'khai báo theo trạng thái'],
+    [/\bimperative\b/gi, 'mệnh lệnh thủ công'],
+    [/\bexhaustive\b/gi, 'đầy đủ mọi trường hợp'],
+    [/\bforce unwrap\b/gi, 'ép mở hộp bắt buộc'],
+    [/\boptional chaining\b/gi, 'chuỗi truy cập an toàn'],
+    [/\bnil coalescing\b/gi, 'toán tử giá trị mặc định khi rỗng'],
+    [/\bOptional\b/g, 'kiểu tùy chọn'],
+    [/\bpitfalls?\b/gi, 'lỗi thường gặp'],
+    [/\bre-render\b/gi, 'vẽ lại giao diện'],
+    [/\bboilerplate\b/gi, 'mã lặp lại thừa'],
+    [/\bcallback\b/gi, 'hàm gọi lại'],
+    [/\bclosure\b/gi, 'hàm đóng'],
+    [/\bsuspend\b/gi, 'tạm dừng'],
+    [/\bmutating\b/gi, 'cho phép sửa giá trị'],
+    [/\binout\b/gi, 'tham số truyền vào và ghi ngược ra'],
+    [/\bdefer\b/gi, 'khối dọn dẹp trước khi thoát'],
+    [/\bdeinit\b/gi, 'hàm hủy đối tượng'],
+    [/\binit\b/gi, 'hàm khởi tạo'],
+    [/\bKeyPath\b/gi, 'đường dẫn thuộc tính'],
+    [/\bSubstring\b/gi, 'chuỗi con'],
+    [/\bString\.Index\b/gi, 'chỉ mục chuỗi'],
+    [/\bAnyObject\b/gi, 'đối tượng kiểu lớp'],
+    [/\bCombine\b/g, 'thư viện luồng phản ứng'],
+    [/\bSwiftUI\b/g, 'Xờ-uýp U I'],
+    [/\bUIKit\b/g, 'U I Kít'],
+    [/\bSwift\b/g, 'Xờ-uýp'],
+    [/\bXcode\b/g, 'Ích-cốt'],
+    [/\bInstruments\b/g, 'công cụ đo hiệu năng'],
+    [/\bLLDB\b/g, 'trình gỡ lỗi L L D B'],
+    [/\bMVVM\b/g, 'M V V M'],
+    [/\bMVI\b/g, 'M V I'],
+    [/\bARC\b/g, 'bộ đếm tham chiếu tự động'],
+    [/\bGCD\b/g, 'G C D'],
+    [/\bAPI\b/g, 'A P I'],
+    [/\bJSON\b/g, 'J S O N'],
+    [/\bURL\b/g, 'U R L'],
+    [/\bSQLite\b/gi, 'S Q L Lai'],
+    [/\bUI\b/g, 'giao diện'],
+    [/\bViewModel\b/gi, 'Viu Mô-đồ'],
+    [/\bstruct\b/gi, 'kiểu cấu trúc'],
+    [/\bclass\b/gi, 'kiểu lớp'],
+    [/\benum\b/gi, 'kiểu liệt kê'],
+    [/\bprotocol\b/gi, 'giao thức'],
+    [/\bactor\b/gi, 'đối tượng cô lập đa luồng'],
+    [/\bMutex\b/gi, 'khóa đồng bộ luồng'],
+    [/\bFactory\b/g, 'thư viện tiêm phụ thuộc'],
+    [/\bXCTest\b/gi, 'bộ kiểm thử đơn vị'],
+    [/\bnil\b/gi, 'rỗng'],
+    [/\bframework\b/gi, 'thư viện nền tảng'],
+    [/\bstate\b/gi, 'trạng thái'],
+    [/\bproperty\b/gi, 'thuộc tính'],
+    [/\bscope\b/gi, 'phạm vi'],
+    [/\bthread\b/gi, 'luồng']
+  ];
+
   function cleanForSpeech(raw) {
-    return String(raw || '')
+    let text = String(raw || '')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/`([^`]+)`/g, ' $1 ')
-      .replace(/\\\./g, ' key path ')
-      .replace(/\?\./g, ' optional chaining ')
-      .replace(/\?\?/g, ' nil coalescing ')
+      .replace(/\\\./g, ' đường dẫn thuộc tính ')
+      .replace(/\?\./g, ' truy cập an toàn ')
+      .replace(/\?\?/g, ' giá trị mặc định khi rỗng ')
       .replace(/->|→/g, ', suy ra ')
       .replace(/!=/g, ' khác ')
       .replace(/==/g, ' bằng ')
-      .replace(/O\(1\)/g, ' độ phức tạp O 1 ')
-      .replace(/O\(n\)/g, ' độ phức tạp O n ')
+      .replace(/O\(1\)/g, ' độ phức tạp hằng số ')
+      .replace(/O\(n\)/g, ' độ phức tạp tuyến tính ')
       .replace(/\s*&\s*/g, ' và ')
       .replace(/\s*\/\s*/g, ', ')
-      .replace(/[()[\]{}]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+      .replace(/[()[\]{}@#]/g, ' ');
+
+    if (prefs.mode === 'vi_pure') {
+      for (const [pattern, replacement] of VI_PURE_MAP) {
+        text = text.replace(pattern, replacement);
+      }
+    }
+
+    return text.replace(/\s+/g, ' ').trim();
+  }
+
+  // Split a sentence into Vietnamese vs English runs for Bilingual mode
+  function splitBilingualRuns(text) {
+    const hasViDiacritic = w => /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổtmpơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(w);
+    const commonVi = new Set(['la','va','cua','cho','khi','thi','khong','co','se','bi','duoc','nhu','tu','den','trong','ngoai','tren','duoi','sau','truoc','hay','hoac','nhung','nen','can','phai','moi','mot','hai','ba','bon','nam','nhieu','it','rat','qua','voi','theo','bang','de','ve','ra','vao','len','xuong','lai','di','xong','ngay','luon','chi','con','dang','da','chua','ma','vi','do','neu','giup','lam','dung','sai','tot','nhanh','cham','lon','nho','moi','cu','that','gia','khac','giong','chung','rieng','chinh','phu','goc','con','cha','bai','hoc','muc','phan','cau','ham','bien','kieu','gia','tri','loi','chay','luu','doc','ghi','sua','xoa','them','tim','loc','gom','tach','noi','goi','tra','nhan','gui','phat','huy','tao','mo','dong','xem','nghe','biet','hieu','nho','quen','tranh','chon']);
+    const tokens = text.split(/(\s+)/);
+    const runs = [];
+    let curLang = 'vi';
+    let buf = '';
+
+    for (const tok of tokens) {
+      if (/^\s+$/.test(tok)) {
+        buf += tok;
+        continue;
+      }
+      const clean = tok.replace(/[^A-Za-zÀ-ỹ]/g, '');
+      let tokLang = curLang;
+      if (clean.length >= 2) {
+        if (hasViDiacritic(clean) || commonVi.has(clean.toLowerCase())) {
+          tokLang = 'vi';
+        } else if (/^[A-Za-z]+$/.test(clean)) {
+          tokLang = 'en';
+        }
+      }
+      if (tokLang !== curLang && buf.trim()) {
+        runs.push({ lang: curLang, text: buf.trim() });
+        buf = tok;
+        curLang = tokLang;
+      } else {
+        buf += tok;
+        curLang = tokLang;
+      }
+    }
+    if (buf.trim()) runs.push({ lang: curLang, text: buf.trim() });
+    return runs.length ? runs : [{ lang: 'vi', text }];
   }
 
   function splitIntoChunks(label, text) {
@@ -5311,37 +5509,59 @@ const AudioPlayer = (function () {
     }
 
     const seg = segments[segIndex];
-    const utter = new SpeechSynthesisUtterance(seg.text);
-    utter.rate = prefs.rate || 1.0;
-    const chosen = voices.find(v => v.voiceURI === prefs.voiceURI);
-    if (chosen) {
-      utter.voice = chosen;
-      utter.lang = chosen.lang;
-    } else {
-      utter.lang = 'vi-VN';
-    }
+    const viVoice = voices.find(v => v.voiceURI === prefs.voiceURI) || voices.find(v => (v.lang || '').toLowerCase().startsWith('vi'));
+    const enVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('en-us') && /natural|online|google|samantha|aria|guy/i.test(v.name))
+      || voices.find(v => (v.lang || '').toLowerCase().startsWith('en'));
 
-    utter.onend = () => {
+    const runs = (prefs.mode === 'bilingual' && enVoice)
+      ? splitBilingualRuns(seg.text)
+      : [{ lang: 'vi', text: seg.text }];
+
+    let runIdx = 0;
+    const speakRun = () => {
       if (token !== sessionToken || status !== 'playing') return;
-      segIndex += 1;
-      if (segIndex < segments.length) {
-        notify();
-        speakCurrentSegment(token);
+      const run = runs[runIdx];
+      const utter = new SpeechSynthesisUtterance(run.text);
+      utter.rate = prefs.rate || 1.0;
+      if (run.lang === 'en' && enVoice) {
+        utter.voice = enVoice;
+        utter.lang = enVoice.lang;
+      } else if (viVoice) {
+        utter.voice = viVoice;
+        utter.lang = viVoice.lang;
       } else {
-        status = 'idle';
-        segIndex = 0;
-        notify();
+        utter.lang = 'vi-VN';
       }
+
+      utter.onend = () => {
+        if (token !== sessionToken || status !== 'playing') return;
+        runIdx += 1;
+        if (runIdx < runs.length) {
+          speakRun();
+        } else {
+          segIndex += 1;
+          if (segIndex < segments.length) {
+            notify();
+            speakCurrentSegment(token);
+          } else {
+            status = 'idle';
+            segIndex = 0;
+            notify();
+          }
+        }
+      };
+
+      utter.onerror = (e) => {
+        if (token !== sessionToken) return;
+        if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
+        status = 'idle';
+        notify();
+      };
+
+      window.speechSynthesis.speak(utter);
     };
 
-    utter.onerror = (e) => {
-      if (token !== sessionToken) return;
-      if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
-      status = 'idle';
-      notify();
-    };
-
-    window.speechSynthesis.speak(utter);
+    speakRun();
     notify();
   }
 
@@ -5464,6 +5684,28 @@ const AudioPlayer = (function () {
     }
   }
 
+  function setMode(mode) {
+    prefs.mode = mode === 'bilingual' ? 'bilingual' : 'vi_pure';
+    savePrefs();
+    // Rebuild current topic segments immediately with the new normalization mode
+    if (currentTopicId && typeof TOPICS !== 'undefined') {
+      const topic = TOPICS.find(t => t.id === currentTopicId);
+      if (topic && currentId === topic.id) {
+        const prevIdx = segIndex;
+        segments = buildTopicSegments(topic);
+        segIndex = Math.min(prevIdx, Math.max(0, segments.length - 1));
+      }
+    }
+    if (status === 'playing') {
+      sessionToken += 1;
+      const token = sessionToken;
+      window.speechSynthesis.cancel();
+      setTimeout(() => speakCurrentSegment(token), 40);
+    } else {
+      notify();
+    }
+  }
+
   function setVoice(uri) {
     prefs.voiceURI = uri;
     savePrefs();
@@ -5497,6 +5739,7 @@ const AudioPlayer = (function () {
       totalSegments: segments.length,
       currentLabel: activeSeg ? activeSeg.label : '',
       sectionStarts,
+      mode: prefs.mode,
       rate: prefs.rate,
       voiceURI: prefs.voiceURI,
       voices
@@ -5524,6 +5767,7 @@ const AudioPlayer = (function () {
     stop,
     stepSegment,
     jumpToSegment,
+    setMode,
     setRate,
     setVoice,
     getState,
@@ -5605,6 +5849,10 @@ const AudioPlayer = (function () {
             ` : ''}
           </div>
           <div class="audio-controls-row">
+            <select class="audio-select" id="drawerAudioMode" aria-label="Chế độ đọc">
+              <option value="vi_pure" ${a.mode !== 'bilingual' ? 'selected' : ''}>Thuần Việt (mượt)</option>
+              <option value="bilingual" ${a.mode === 'bilingual' ? 'selected' : ''}>Song ngữ (Việt + Anh)</option>
+            </select>
             <select class="audio-select" id="drawerAudioRate" aria-label="Tốc độ đọc">
               ${[0.85, 1.0, 1.15, 1.3].map(r => `<option value="${r}" ${Math.abs(a.rate - r) < 0.01 ? 'selected' : ''}>${r}x</option>`).join('')}
             </select>
@@ -6808,7 +7056,9 @@ const AudioPlayer = (function () {
     document.getElementById('miniAudioNext').addEventListener('click', () => AudioPlayer.stepSegment(1));
 
     document.addEventListener('change', e => {
-      if (e.target.id === 'drawerAudioRate') {
+      if (e.target.id === 'drawerAudioMode') {
+        AudioPlayer.setMode(e.target.value);
+      } else if (e.target.id === 'drawerAudioRate') {
         AudioPlayer.setRate(e.target.value);
       } else if (e.target.id === 'drawerAudioVoice') {
         AudioPlayer.setVoice(e.target.value);
