@@ -1592,6 +1592,134 @@ code.inline-code {
 }
 
 /* ============================================================
+   Audio Concept Player (Drawer Box & Sticky Mini Player)
+   ============================================================ */
+.audio-box {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.audio-box.playing {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.audio-box-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.audio-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.audio-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.audio-select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  max-width: 170px;
+}
+
+.audio-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), color 140ms var(--ease-ui);
+}
+
+@media (hover: hover) {
+  .audio-mini-btn:hover {
+    border-color: var(--accent-solid);
+    color: var(--accent-ink);
+  }
+}
+
+.audio-mini-btn.active {
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+  color: #FFFFFF;
+}
+
+.mini-audio-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 65;
+  width: min(680px, calc(100vw - 24px));
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: 10px 14px;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mini-audio-bar.open {
+  display: flex;
+}
+
+.mini-audio-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.mini-audio-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-audio-sub {
+  font-size: 0.75rem;
+  color: var(--accent-ink);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================
    Responsive Breakpoints (1024px, 768px, 480px, 320px)
    ============================================================ */
 @media (max-width: 1120px) {
@@ -1959,6 +2087,20 @@ code.inline-code {
         <span class="kbd">ESC</span>
       </div>
       <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <!-- Sticky Floating Mini Audio Player -->
+  <div class="mini-audio-bar" id="miniAudioBar" role="region" aria-label="Trình phát audio bài học">
+    <div class="mini-audio-info">
+      <div class="mini-audio-title" id="miniAudioTitle">Đang phát...</div>
+      <div class="mini-audio-sub" id="miniAudioSub">Giới thiệu</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+      <button type="button" class="icon-btn" id="miniAudioPrev" aria-label="Đoạn trước" style="width:32px;height:32px;">‹</button>
+      <button type="button" class="btn btn-primary btn-sm" id="miniAudioToggle">Tạm dừng</button>
+      <button type="button" class="icon-btn" id="miniAudioNext" aria-label="Đoạn sau" style="width:32px;height:32px;">›</button>
+      <button type="button" class="icon-btn" id="miniAudioStop" aria-label="Dừng phát" style="width:32px;height:32px;">✕</button>
     </div>
   </div>
 
@@ -4698,6 +4840,347 @@ const FLASHCARDS = [
 
 
 // ============================================================
+// Swift Atlas — Web Speech API Audio Concept Player
+// Zero-dependency Vietnamese TTS with segmented playback
+// ============================================================
+
+const AudioPlayer = (function () {
+  'use strict';
+
+  const PREF_KEY = 'swift_atlas_audio_prefs_v1';
+  const supported = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+
+  let prefs = { rate: 1.0, voiceURI: '' };
+  try {
+    const raw = localStorage.getItem(PREF_KEY);
+    if (raw) prefs = { ...prefs, ...JSON.parse(raw) };
+  } catch (_) {}
+
+  let voices = [];
+  let currentId = null;     // topicId or custom id
+  let currentTitle = '';
+  let currentTopicId = null;
+  let segments = [];        // [{ label, text }]
+  let segIndex = 0;
+  let status = 'idle';      // 'idle' | 'playing' | 'paused'
+  let sessionToken = 0;     // prevents stale onend callbacks after stop/switch
+  const listeners = new Set();
+
+  function savePrefs() {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {}
+  }
+
+  function notify() {
+    const snap = getState();
+    listeners.forEach(fn => { try { fn(snap); } catch (_) {} });
+  }
+
+  function loadVoices() {
+    if (!supported) return;
+    const all = window.speechSynthesis.getVoices() || [];
+    if (!all.length) return;
+
+    // Sort: Vietnamese voices first (preferring Natural / Online / HoaiMy / NamMinh / Linh / Google), then English
+    const score = v => {
+      const lang = (v.lang || '').toLowerCase();
+      const name = (v.name || '').toLowerCase();
+      let s = 0;
+      if (lang.startsWith('vi')) s += 100;
+      else if (lang.startsWith('en')) s += 20;
+      if (name.includes('natural') || name.includes('online')) s += 30;
+      if (name.includes('hoaimy') || name.includes('namminh') || name.includes('linh') || name.includes('google')) s += 15;
+      return s;
+    };
+
+    voices = all.slice().sort((a, b) => score(b) - score(a));
+
+    if (!prefs.voiceURI || !voices.some(v => v.voiceURI === prefs.voiceURI)) {
+      const bestVi = voices.find(v => (v.lang || '').toLowerCase().startsWith('vi'));
+      prefs.voiceURI = bestVi ? bestVi.voiceURI : (voices[0] ? voices[0].voiceURI : '');
+    }
+    notify();
+  }
+
+  if (supported) {
+    loadVoices();
+    if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }
+
+  function cleanForSpeech(raw) {
+    return String(raw || '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, ' $1 ')
+      .replace(/\\\./g, ' key path ')
+      .replace(/\?\./g, ' optional chaining ')
+      .replace(/\?\?/g, ' nil coalescing ')
+      .replace(/->|→/g, ', suy ra ')
+      .replace(/!=/g, ' khác ')
+      .replace(/==/g, ' bằng ')
+      .replace(/O\(1\)/g, ' độ phức tạp O 1 ')
+      .replace(/O\(n\)/g, ' độ phức tạp O n ')
+      .replace(/\s*&\s*/g, ' và ')
+      .replace(/\s*\/\s*/g, ', ')
+      .replace(/[()[\]{}]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function splitIntoChunks(label, text) {
+    const cleaned = cleanForSpeech(text);
+    if (!cleaned) return [];
+    const sentences = cleaned.split(/(?<=[.!?])\s+/);
+    const out = [];
+    let buf = '';
+    for (const s of sentences) {
+      if ((buf + ' ' + s).trim().length > 210 && buf) {
+        out.push({ label, text: buf.trim() });
+        buf = s;
+      } else {
+        buf = (buf ? buf + ' ' : '') + s;
+      }
+    }
+    if (buf.trim()) out.push({ label, text: buf.trim() });
+    return out;
+  }
+
+  function buildTopicSegments(topic) {
+    const segs = [];
+    segs.push(...splitIntoChunks('Giới thiệu', `Bài học: ${topic.title}. ${topic.summary}`));
+    segs.push(...splitIntoChunks('1. Định nghĩa chuẩn', `Định nghĩa chuẩn. ${topic.definition}`));
+    segs.push(...splitIntoChunks('2. Cơ chế hoạt động', `Cơ chế hoạt động. ${topic.mechanism}`));
+    if (topic.whenToUse && topic.whenToUse.length) {
+      segs.push(...splitIntoChunks('3. Khi nên dùng', `Khi nên dùng. ${topic.whenToUse.join('. ')}`));
+    }
+    if (topic.whenNotToUse && topic.whenNotToUse.length) {
+      segs.push(...splitIntoChunks('4. Tránh dùng khi', `Tránh dùng khi. ${topic.whenNotToUse.join('. ')}`));
+    }
+    if (topic.pitfalls && topic.pitfalls.length) {
+      segs.push(...splitIntoChunks('5. Pitfalls thường gặp', `Các lỗi thường gặp cần lưu ý. ${topic.pitfalls.join('. ')}`));
+    }
+    return segs;
+  }
+
+  function speakCurrentSegment(token) {
+    if (!supported || token !== sessionToken) return;
+    if (segIndex >= segments.length) {
+      status = 'idle';
+      segIndex = 0;
+      notify();
+      return;
+    }
+
+    const seg = segments[segIndex];
+    const utter = new SpeechSynthesisUtterance(seg.text);
+    utter.rate = prefs.rate || 1.0;
+    const chosen = voices.find(v => v.voiceURI === prefs.voiceURI);
+    if (chosen) {
+      utter.voice = chosen;
+      utter.lang = chosen.lang;
+    } else {
+      utter.lang = 'vi-VN';
+    }
+
+    utter.onend = () => {
+      if (token !== sessionToken || status !== 'playing') return;
+      segIndex += 1;
+      if (segIndex < segments.length) {
+        notify();
+        speakCurrentSegment(token);
+      } else {
+        status = 'idle';
+        segIndex = 0;
+        notify();
+      }
+    };
+
+    utter.onerror = (e) => {
+      if (token !== sessionToken) return;
+      if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
+      status = 'idle';
+      notify();
+    };
+
+    window.speechSynthesis.speak(utter);
+    notify();
+  }
+
+  function playSegments(id, title, segs, topicId) {
+    if (!supported || !segs.length) return;
+    sessionToken += 1;
+    const token = sessionToken;
+    window.speechSynthesis.cancel();
+    currentId = id;
+    currentTitle = title;
+    currentTopicId = topicId || null;
+    segments = segs;
+    segIndex = 0;
+    status = 'playing';
+    // Small delay after cancel() prevents Chrome from dropping the new utterance
+    setTimeout(() => speakCurrentSegment(token), 40);
+    notify();
+  }
+
+  function playTopic(topic) {
+    if (!topic) return;
+    if (currentId === topic.id && status === 'playing') {
+      pause();
+      return;
+    }
+    if (currentId === topic.id && status === 'paused') {
+      resume();
+      return;
+    }
+    playSegments(topic.id, topic.title, buildTopicSegments(topic), topic.id);
+  }
+
+  function playGlossary(entry) {
+    if (!entry) return;
+    const gid = 'gloss:' + entry.id;
+    if (currentId === gid && status === 'playing') { pause(); return; }
+    if (currentId === gid && status === 'paused') { resume(); return; }
+    const segs = [
+      ...splitIntoChunks('Khái niệm', `${entry.term}. ${entry.question} ${entry.whatIsIt}`),
+      ...splitIntoChunks('Hiểu lầm phổ biến', `Hiểu lầm phổ biến và bản chất. ${entry.misconception}`)
+    ];
+    playSegments(gid, `Từ khóa: ${entry.term}`, segs, entry.topicId);
+  }
+
+  function playFlashcard(card, includeAnswer) {
+    if (!card) return;
+    const cid = 'fc:' + card.id + (includeAnswer ? ':a' : ':q');
+    if (currentId === cid && status === 'playing') { pause(); return; }
+    const segs = includeAnswer
+      ? [
+          ...splitIntoChunks('Đáp án', card.a),
+          ...(card.pitfall ? splitIntoChunks('Lưu ý', `Lưu ý pitfall. ${card.pitfall}`) : [])
+        ]
+      : splitIntoChunks('Câu hỏi', card.q);
+    playSegments(cid, includeAnswer ? 'Đáp án Flashcard' : 'Câu hỏi Flashcard', segs, card.topicId);
+  }
+
+  function pause() {
+    if (!supported || status !== 'playing') return;
+    sessionToken += 1;
+    window.speechSynthesis.cancel();
+    status = 'paused';
+    notify();
+  }
+
+  function resume() {
+    if (!supported || status !== 'paused' || !segments.length) return;
+    sessionToken += 1;
+    const token = sessionToken;
+    status = 'playing';
+    setTimeout(() => speakCurrentSegment(token), 30);
+    notify();
+  }
+
+  function togglePlayPause() {
+    if (status === 'playing') pause();
+    else if (status === 'paused') resume();
+  }
+
+  function stop() {
+    if (!supported) return;
+    sessionToken += 1;
+    window.speechSynthesis.cancel();
+    status = 'idle';
+    segIndex = 0;
+    currentId = null;
+    currentTitle = '';
+    currentTopicId = null;
+    segments = [];
+    notify();
+  }
+
+  function stepSegment(delta) {
+    if (!segments.length) return;
+    const next = Math.max(0, Math.min(segments.length - 1, segIndex + delta));
+    segIndex = next;
+    if (status === 'playing') {
+      sessionToken += 1;
+      const token = sessionToken;
+      window.speechSynthesis.cancel();
+      setTimeout(() => speakCurrentSegment(token), 40);
+    } else {
+      notify();
+    }
+  }
+
+  function setRate(rate) {
+    prefs.rate = Number(rate) || 1.0;
+    savePrefs();
+    if (status === 'playing') {
+      sessionToken += 1;
+      const token = sessionToken;
+      window.speechSynthesis.cancel();
+      setTimeout(() => speakCurrentSegment(token), 40);
+    } else {
+      notify();
+    }
+  }
+
+  function setVoice(uri) {
+    prefs.voiceURI = uri;
+    savePrefs();
+    if (status === 'playing') {
+      sessionToken += 1;
+      const token = sessionToken;
+      window.speechSynthesis.cancel();
+      setTimeout(() => speakCurrentSegment(token), 40);
+    } else {
+      notify();
+    }
+  }
+
+  function getState() {
+    const activeSeg = segments[segIndex] || null;
+    return {
+      supported,
+      status,
+      currentId,
+      currentTitle,
+      currentTopicId,
+      segIndex,
+      totalSegments: segments.length,
+      currentLabel: activeSeg ? activeSeg.label : '',
+      rate: prefs.rate,
+      voiceURI: prefs.voiceURI,
+      voices
+    };
+  }
+
+  function subscribe(fn) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('beforeunload', () => {
+      if (supported) window.speechSynthesis.cancel();
+    });
+  }
+
+  return {
+    playTopic,
+    playGlossary,
+    playFlashcard,
+    pause,
+    resume,
+    togglePlayPause,
+    stop,
+    stepSegment,
+    setRate,
+    setVoice,
+    getState,
+    subscribe
+  };
+})();
+
+
+// ============================================================
 // Swift Atlas — Application Logic & Interactive Views
 // ============================================================
 
@@ -4738,6 +5221,93 @@ const FLASHCARDS = [
 
   // Drawer focus restore
   let lastFocusedEl = null;
+  let openDrawerTopicId = null;
+
+  const SPEAKER_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+
+  function renderDrawerAudioBox(topic) {
+    const a = AudioPlayer.getState();
+    if (!a.supported) {
+      return `<div class="audio-box"><div style="font-size:0.84rem;color:var(--ink-muted);">Trình duyệt này không hỗ trợ Web Speech API để đọc audio. Hãy mở bằng Chrome, Edge hoặc Safari.</div></div>`;
+    }
+    const isThis = a.currentId === topic.id;
+    const isPlaying = isThis && a.status === 'playing';
+    const isPaused = isThis && a.status === 'paused';
+    const pct = isThis && a.totalSegments > 0 ? Math.round(((a.segIndex + 1) / a.totalSegments) * 100) : 0;
+
+    const viVoices = a.voices.filter(v => (v.lang || '').toLowerCase().startsWith('vi'));
+    const voiceList = viVoices.length ? viVoices : a.voices.slice(0, 12);
+
+    return `
+      <div class="audio-box ${isPlaying ? 'playing' : ''}" id="drawerAudioBox">
+        <div class="audio-box-top">
+          <div class="audio-title-wrap">
+            <button type="button" class="btn btn-sm ${isPlaying ? 'btn-primary' : 'btn-secondary'}" data-listen-topic="${topic.id}">
+              ${SPEAKER_SVG}
+              <span>${isPlaying ? 'Tạm dừng' : isPaused ? 'Tiếp tục nghe' : 'Nghe khái niệm bài này'}</span>
+            </button>
+            ${isThis ? `
+              <button type="button" class="icon-btn" data-audio-step="-1" aria-label="Đoạn trước" style="width:30px;height:30px;">‹</button>
+              <button type="button" class="icon-btn" data-audio-step="1" aria-label="Đoạn sau" style="width:30px;height:30px;">›</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-audio-stop>Dừng</button>
+            ` : ''}
+          </div>
+          <div class="audio-controls-row">
+            <select class="audio-select" id="drawerAudioRate" aria-label="Tốc độ đọc">
+              ${[0.85, 1.0, 1.15, 1.3].map(r => `<option value="${r}" ${Math.abs(a.rate - r) < 0.01 ? 'selected' : ''}>${r}x</option>`).join('')}
+            </select>
+            ${voiceList.length ? `
+              <select class="audio-select" id="drawerAudioVoice" aria-label="Chọn giọng đọc">
+                ${voiceList.map(v => `<option value="${escapeHtml(v.voiceURI)}" ${v.voiceURI === a.voiceURI ? 'selected' : ''}>${escapeHtml(v.name.replace(/Microsoft |Google /g, ''))}</option>`).join('')}
+              </select>
+            ` : ''}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:0.78rem;color:var(--ink-secondary);">
+          <span>${isThis ? `Đang đọc: <strong>${escapeHtml(a.currentLabel)}</strong> (${a.segIndex + 1}/${a.totalSegments})` : 'Đọc tóm tắt: Định nghĩa chuẩn, Cơ chế, Khi dùng & Pitfalls thường gặp'}</span>
+          ${isThis ? `<span class="tabular" style="font-weight:700;color:var(--accent-ink);">${pct}%</span>` : ''}
+        </div>
+        ${isThis ? `<div class="progress-bar-track" style="margin-top:0;"><div class="progress-bar-fill" style="width:${pct}%"></div></div>` : ''}
+      </div>
+    `;
+  }
+
+  function syncAudioUI(a) {
+    // 1. Floating Mini Bar
+    const bar = document.getElementById('miniAudioBar');
+    if (bar) {
+      const show = a.status === 'playing' || a.status === 'paused';
+      bar.classList.toggle('open', show);
+      if (show) {
+        document.getElementById('miniAudioTitle').textContent = a.currentTitle || 'Đang phát audio';
+        document.getElementById('miniAudioSub').textContent = `${a.status === 'paused' ? 'Đã tạm dừng • ' : ''}${a.currentLabel} (${a.segIndex + 1}/${a.totalSegments})`;
+        document.getElementById('miniAudioToggle').textContent = a.status === 'playing' ? 'Tạm dừng' : 'Tiếp tục';
+      }
+    }
+
+    // 2. Live update Drawer Audio Slot if drawer is open
+    const slot = document.getElementById('drawerAudioSlot');
+    if (slot && openDrawerTopicId && document.getElementById('topicDrawer').classList.contains('open')) {
+      const topic = getTopic(openDrawerTopicId);
+      if (topic) slot.innerHTML = renderDrawerAudioBox(topic);
+    }
+
+    // 3. Highlight active mini listen buttons
+    document.querySelectorAll('[data-listen-topic]').forEach(btn => {
+      if (btn.classList.contains('audio-mini-btn')) {
+        const active = a.currentId === btn.dataset.listenTopic && a.status === 'playing';
+        btn.classList.toggle('active', active);
+        const span = btn.querySelector('span');
+        if (span) span.textContent = active ? 'Đang nghe' : 'Nghe';
+      }
+    });
+    document.querySelectorAll('[data-listen-glossary]').forEach(btn => {
+      const active = a.currentId === ('gloss:' + btn.dataset.listenGlossary) && a.status === 'playing';
+      btn.classList.toggle('active', active);
+      const span = btn.querySelector('span');
+      if (span) span.textContent = active ? 'Đang nghe' : 'Nghe';
+    });
+  }
 
   function loadState() {
     try {
@@ -5005,7 +5575,10 @@ const FLASHCARDS = [
                       ${topic.canonical ? '<span class="chip canonical">Apple Docs</span>' : ''}
                       ${topic.expanded ? '<span class="chip expanded">Mở rộng</span>' : ''}
                     </div>
-                    <span class="tabular" style="font-size:0.75rem;color:var(--ink-muted);">${cardCount} thẻ</span>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span role="button" tabindex="0" class="audio-mini-btn" data-listen-topic="${topic.id}" aria-label="Nghe khái niệm ${escapeHtml(topic.title)}">${SPEAKER_SVG}<span>Nghe</span></span>
+                      <span class="tabular" style="font-size:0.75rem;color:var(--ink-muted);">${cardCount} thẻ</span>
+                    </div>
                   </div>
                 </button>
               `;
@@ -5031,6 +5604,7 @@ const FLASHCARDS = [
     const topic = getTopic(topicId);
     if (!topic) return;
     lastFocusedEl = document.activeElement;
+    openDrawerTopicId = topic.id;
 
     const tr = getTrack(topic.track);
     const st = state.topicStatus[topic.id] || 'unlearned';
@@ -5053,6 +5627,8 @@ const FLASHCARDS = [
           ${relatedCards.length > 0 ? `<button type="button" class="btn btn-sm btn-primary" data-practice-topic="${topic.id}">Ôn ${relatedCards.length} Flashcard</button>` : ''}
         </div>
       </div>
+
+      <div id="drawerAudioSlot">${renderDrawerAudioBox(topic)}</div>
 
       <div class="drawer-section">
         <h3>1. Định nghĩa chuẩn</h3>
@@ -5323,6 +5899,7 @@ const FLASHCARDS = [
 
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
         <button type="button" class="btn btn-primary" data-open-topic="${topic.id}">Đọc chi tiết kiến thức</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-listen-topic="${topic.id}">${SPEAKER_SVG}<span>Nghe khái niệm bài này</span></button>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button type="button" class="btn btn-secondary btn-sm" data-practice-topic="${topic.id}">Ôn ${cards.length} thẻ</button>
           <button type="button" class="btn btn-secondary btn-sm" data-set-status="${topic.id}" data-status="${st === 'mastered' ? 'unlearned' : 'mastered'}">${st === 'mastered' ? 'Bỏ đã nắm' : '✓ Đã nắm'}</button>
@@ -5418,7 +5995,10 @@ const FLASHCARDS = [
                 <span class="chip" style="background:${tr.soft};color:${tr.ink};border-color:transparent;">${tr.code}. ${escapeHtml(tr.name.replace(' (Mở rộng)', ''))}</span>
                 <span class="chip">${escapeHtml(card.kind)}</span>
               </div>
-              ${ratingBadge}
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="audio-mini-btn" data-listen-fc="q" aria-label="Nghe câu hỏi">${SPEAKER_SVG}<span>Nghe</span></button>
+                ${ratingBadge}
+              </div>
             </div>
             <h2 class="fc-question">${formatInlineCode(card.q)}</h2>
             ${card.qCode ? renderCodeBlock(card.qCode, 'swift') : ''}
@@ -5433,7 +6013,10 @@ const FLASHCARDS = [
           <div>
             <div class="fc-face-meta">
               <span class="chip canonical">Đáp án chuẩn</span>
-              <button type="button" class="btn btn-ghost btn-sm" data-open-topic="${card.topicId}">Xem bài gốc</button>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="audio-mini-btn" data-listen-fc="a" aria-label="Nghe đáp án">${SPEAKER_SVG}<span>Nghe đáp án</span></button>
+                <button type="button" class="btn btn-ghost btn-sm" data-open-topic="${card.topicId}">Xem bài gốc</button>
+              </div>
             </div>
             <div class="fc-answer">${formatInlineCode(card.a).replace(/\n/g, '<br>')}</div>
             ${card.code ? renderCodeBlock(card.code, 'swift') : ''}
@@ -5581,7 +6164,8 @@ const FLASHCARDS = [
           <strong>Hiểu lầm phổ biến / Bản chất:</strong> ${formatInlineCode(g.misconception)}
         </div>
         ${renderCodeBlock(g.code, 'swift')}
-        <div style="margin-top:auto;padding-top:8px;display:flex;justify-content:flex-end;">
+        <div style="margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <button type="button" class="audio-mini-btn" data-listen-glossary="${g.id}" aria-label="Nghe giải thích ${escapeHtml(g.term)}">${SPEAKER_SVG}<span>Nghe</span></button>
           <button type="button" class="btn btn-secondary btn-sm" data-open-topic="${g.topicId}">Xem bài chi tiết</button>
         </div>
       </article>
@@ -5829,8 +6413,57 @@ const FLASHCARDS = [
       }
     });
 
+    // Mini Audio Bar controls
+    document.getElementById('miniAudioToggle').addEventListener('click', () => AudioPlayer.togglePlayPause());
+    document.getElementById('miniAudioStop').addEventListener('click', () => AudioPlayer.stop());
+    document.getElementById('miniAudioPrev').addEventListener('click', () => AudioPlayer.stepSegment(-1));
+    document.getElementById('miniAudioNext').addEventListener('click', () => AudioPlayer.stepSegment(1));
+
+    document.addEventListener('change', e => {
+      if (e.target.id === 'drawerAudioRate') {
+        AudioPlayer.setRate(e.target.value);
+      } else if (e.target.id === 'drawerAudioVoice') {
+        AudioPlayer.setVoice(e.target.value);
+      }
+    });
+
     // Document-level delegation for dynamic buttons
     document.addEventListener('click', e => {
+      const listenTopicBtn = e.target.closest('[data-listen-topic]');
+      if (listenTopicBtn) {
+        e.stopPropagation();
+        const topic = getTopic(listenTopicBtn.dataset.listenTopic);
+        if (topic) AudioPlayer.playTopic(topic);
+        return;
+      }
+
+      const listenGlossaryBtn = e.target.closest('[data-listen-glossary]');
+      if (listenGlossaryBtn) {
+        e.stopPropagation();
+        const entry = GLOSSARY.find(g => g.id === listenGlossaryBtn.dataset.listenGlossary);
+        if (entry) AudioPlayer.playGlossary(entry);
+        return;
+      }
+
+      const listenFcBtn = e.target.closest('[data-listen-fc]');
+      if (listenFcBtn) {
+        e.stopPropagation();
+        if (fcDeck[fcIndex]) AudioPlayer.playFlashcard(fcDeck[fcIndex], listenFcBtn.dataset.listenFc === 'a');
+        return;
+      }
+
+      const stepAudioBtn = e.target.closest('[data-audio-step]');
+      if (stepAudioBtn) {
+        e.stopPropagation();
+        AudioPlayer.stepSegment(Number(stepAudioBtn.dataset.audioStep));
+        return;
+      }
+
+      if (e.target.closest('[data-audio-stop]')) {
+        e.stopPropagation();
+        AudioPlayer.stop();
+        return;
+      }
       const copyBtn = e.target.closest('.copy-code-btn');
       if (copyBtn) {
         e.stopPropagation();
@@ -6033,6 +6666,7 @@ const FLASHCARDS = [
 
   // ==================== Boot ====================
   applyTheme(state.theme, false);
+  AudioPlayer.subscribe(syncAudioUI);
   bindEvents();
   renderOverview();
 })();
