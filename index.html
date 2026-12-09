@@ -162,6 +162,7 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -171,6 +172,8 @@ body {
   color: var(--ink-primary);
   line-height: 1.55;
   min-height: 100vh;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 button, input, select {
@@ -660,7 +663,7 @@ button {
 
 .topic-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 1px;
   background: var(--border-subtle);
 }
@@ -674,6 +677,7 @@ button {
   text-align: left;
   border: none;
   width: 100%;
+  min-width: 0;
   transition: background-color 140ms var(--ease-ui);
 }
 
@@ -1158,7 +1162,7 @@ button {
    ============================================================ */
 .fw-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: 18px;
   margin-bottom: 32px;
 }
@@ -1171,6 +1175,8 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .fw-card-head {
@@ -1281,6 +1287,8 @@ table.compare-table {
   background: var(--bg-code);
   border: 1px solid rgba(255, 255, 255, 0.08);
   margin: 10px 0;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .code-header {
@@ -1590,7 +1598,7 @@ code.inline-code {
 
 .glossary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
   gap: 18px;
 }
 
@@ -1602,6 +1610,9 @@ code.inline-code {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .glossary-card-head {
@@ -1609,6 +1620,7 @@ code.inline-code {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
 }
 
 .glossary-term {
@@ -1618,6 +1630,8 @@ code.inline-code {
   font-family: var(--font-mono);
   color: var(--accent-ink);
   letter-spacing: -0.015em;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .glossary-question {
@@ -1626,6 +1640,7 @@ code.inline-code {
   font-weight: 700;
   color: var(--ink-primary);
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .glossary-body {
@@ -1633,6 +1648,7 @@ code.inline-code {
   font-size: 0.875rem;
   color: var(--ink-secondary);
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .glossary-myth {
@@ -1643,6 +1659,7 @@ code.inline-code {
   color: var(--status-info-ink);
   font-size: 0.825rem;
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
 .drawer-keywords {
