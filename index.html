@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Swift Atlas — Ôn tập Swift & Hệ sinh thái Apple</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D14309'/%3E%3Cpath fill='%23fff' d='M25.2 20.5c-.4-2.8-1.9-5.9-4.7-8.4.9 2.3.8 4.9-.2 6.9-2.8-1.9-5.8-4.7-8-7.5 1.3 2.5 3.1 4.9 5.3 6.9-3.1-1.3-6.2-3.5-8.7-6.2 1.6 3.1 4.1 5.9 7.2 7.8-2.3.5-4.9.1-7.4-1.2 2.4 3.4 6.7 5.2 11 4.2 1.8-.4 3.2-1.2 4.3-2.3.7.7 1.3 1.4 1.6 2.1.5-1 .3-1.8-.4-2.3z'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1717,6 +1718,129 @@ code.inline-code {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.audio-sections-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.audio-sec-chip {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.audio-sec-chip.active {
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+  color: #FFFFFF;
+}
+
+/* YouTube Concise Video Card inside Topic Drawer */
+.video-card {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.video-card-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.video-thumb-wrap {
+  position: relative;
+  width: 148px;
+  height: 84px;
+  border-radius: 9px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #0F172A;
+  outline: 1px solid rgba(0, 0, 0, 0.12);
+  outline-offset: -1px;
+}
+
+.video-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.video-dur-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.86);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.video-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.video-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+
+.video-channel {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.video-embed-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000000;
+}
+
+.video-embed-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (max-width: 560px) {
+  .video-card-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .video-thumb-wrap {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
 }
 
 /* ============================================================
@@ -4839,6 +4963,214 @@ const FLASHCARDS = [
 ];
 
 
+// Verified concise YouTube videos for all 29 topics (checked via YouTube oEmbed)
+const TOPIC_VIDEOS = {
+  "vars-types": {
+    "id": "jlkcxTyM8m4",
+    "title": "How to create constants and variables – Swift for Complete Beginners",
+    "channel": "Paul Hudson",
+    "duration": "8:43",
+    "url": "https://www.youtube.com/watch?v=jlkcxTyM8m4"
+  },
+  "string-unicode": {
+    "id": "k35T7E1hxeQ",
+    "title": "Why can't you use an Int index in Swift Strings?",
+    "channel": "Swift and Tips",
+    "duration": "13:48",
+    "url": "https://www.youtube.com/watch?v=k35T7E1hxeQ"
+  },
+  "optional": {
+    "id": "2wVLgfdsvVk",
+    "title": "The different flavors of unwrapping in Swift",
+    "channel": "Swift and Tips",
+    "duration": "9:32",
+    "url": "https://www.youtube.com/watch?v=2wVLgfdsvVk"
+  },
+  "control-flow-guard": {
+    "id": "sQrRf99diz0",
+    "title": "How to unwrap optionals with guard – Swift for Complete Beginners",
+    "channel": "Paul Hudson",
+    "duration": "5:17",
+    "url": "https://www.youtube.com/watch?v=sQrRf99diz0"
+  },
+  "collections": {
+    "id": "OujkoTKEVj8",
+    "title": "Filter, Map, Reduce - Swift - iOS Interview Questions",
+    "channel": "Sean Allen",
+    "duration": "11:08",
+    "url": "https://www.youtube.com/watch?v=OujkoTKEVj8"
+  },
+  "functions-closures": {
+    "id": "dRAuKT2Gtn0",
+    "title": "Summary: Closures – Swift for Complete Beginners",
+    "channel": "Paul Hudson",
+    "duration": "2:52",
+    "url": "https://www.youtube.com/watch?v=dRAuKT2Gtn0"
+  },
+  "struct-class-enum": {
+    "id": "3ox38NBBiNM",
+    "title": "Swift Structs - Value Type vs. Reference Type",
+    "channel": "Sean Allen",
+    "duration": "7:54",
+    "url": "https://www.youtube.com/watch?v=3ox38NBBiNM"
+  },
+  "init-deinit": {
+    "id": "IPrYRyd2qQU",
+    "title": "Swift - Convenience Initializers",
+    "channel": "Sean Allen",
+    "duration": "8:41",
+    "url": "https://www.youtube.com/watch?v=IPrYRyd2qQU"
+  },
+  "protocol-generics": {
+    "id": "jomEs8oZAvo",
+    "title": "How to get the most from protocol extensions – Swift for Complete Beginners",
+    "channel": "Paul Hudson",
+    "duration": "9:50",
+    "url": "https://www.youtube.com/watch?v=jomEs8oZAvo"
+  },
+  "arc-memory": {
+    "id": "VcoZJ88d-vM",
+    "title": "Swift - Retain Cycle, Automatic Reference Counting, Memory Leak - iOS Interview Questions",
+    "channel": "Sean Allen",
+    "duration": "7:07",
+    "url": "https://www.youtube.com/watch?v=VcoZJ88d-vM"
+  },
+  "error-handling": {
+    "id": "T-UTLMKx2wc",
+    "title": "How to handle errors in functions – Swift for Complete Beginners",
+    "channel": "Paul Hudson",
+    "duration": "11:16",
+    "url": "https://www.youtube.com/watch?v=T-UTLMKx2wc"
+  },
+  "enum-protocols": {
+    "id": "iju8YGEYww0",
+    "title": "Swift Enums: CaseIterable (Xcode 12, Swift 5, 2020) - iOS Development",
+    "channel": "iOS Academy",
+    "duration": "10:18",
+    "url": "https://www.youtube.com/watch?v=iju8YGEYww0"
+  },
+  "keypath-subscript": {
+    "id": "QlwtXLSKCso",
+    "title": "Why should you use KeyPaths? 🤔",
+    "channel": "Vincent Pradeilles",
+    "duration": "7:50",
+    "url": "https://www.youtube.com/watch?v=QlwtXLSKCso"
+  },
+  "swiftui-declarative": {
+    "id": "q_6NLFVGedY",
+    "title": "iOS 15: Why modifier order matters – Views and Modifiers SwiftUI Tutorial 3/10",
+    "channel": "Paul Hudson",
+    "duration": "6:24",
+    "url": "https://www.youtube.com/watch?v=q_6NLFVGedY"
+  },
+  "swiftui-state-wrappers": {
+    "id": "LgJ9r_VWdSI",
+    "title": "How to use @State property wrapper in SwiftUI | Bootcamp #19",
+    "channel": "Swiftful Thinking",
+    "duration": "11:01",
+    "url": "https://www.youtube.com/watch?v=LgJ9r_VWdSI"
+  },
+  "observation-macro": {
+    "id": "EK7SthdWV2w",
+    "title": "SwiftUI Data Flow in iOS 17 - Observation & @Observable",
+    "channel": "Sean Allen",
+    "duration": "7:57",
+    "url": "https://www.youtube.com/watch?v=EK7SthdWV2w"
+  },
+  "swiftui-nav-list": {
+    "id": "6sySblPWwBc",
+    "title": "NavigationStack | This is how SwiftUI's navigation should've been since day one!",
+    "channel": "Swift and Tips",
+    "duration": "4:52",
+    "url": "https://www.youtube.com/watch?v=6sySblPWwBc"
+  },
+  "swiftui-advanced": {
+    "id": "II4xKNjalTE",
+    "title": "Tip: @ViewBuilder in functions",
+    "channel": "Swift and Tips",
+    "duration": "14:11",
+    "url": "https://www.youtube.com/watch?v=II4xKNjalTE"
+  },
+  "async-await-task": {
+    "id": "pJm8O1cjKoE",
+    "title": "Swift Concurrency Explained – Async/Await, Actors & Tasks",
+    "channel": "Rebeloper - Rebel Developer",
+    "duration": "10:21",
+    "url": "https://www.youtube.com/watch?v=pJm8O1cjKoE"
+  },
+  "mainactor-gcd": {
+    "id": "5LKbL-I-CYY",
+    "title": "Swift: Actors Introduction (2023, Xcode 13) - iOS",
+    "channel": "iOS Academy",
+    "duration": "8:54",
+    "url": "https://www.youtube.com/watch?v=5LKbL-I-CYY"
+  },
+  "combine-reactive": {
+    "id": "1YtC5wVtiZ0",
+    "title": "Combine   PassthroughSubject and SwiftUI",
+    "channel": "Stewart Lynch",
+    "duration": "11:05",
+    "url": "https://www.youtube.com/watch?v=1YtC5wVtiZ0"
+  },
+  "coredata-persistence": {
+    "id": "6XASUd7h5-s",
+    "title": "Core Data Tutorial - Lesson 1: Core Data Basics",
+    "channel": "CodeWithChris",
+    "duration": "6:47",
+    "url": "https://www.youtube.com/watch?v=6XASUd7h5-s"
+  },
+  "uikit-interop": {
+    "id": "UvzXGP5seEA",
+    "title": "Using UIKit components in SwiftUI (UIViewRepresentable)",
+    "channel": "Swift and Tips",
+    "duration": "11:42",
+    "url": "https://www.youtube.com/watch?v=UvzXGP5seEA"
+  },
+  "mvvm-architecture": {
+    "id": "OpJcInSZpc8",
+    "title": "How to use MVVM with Async Await | Swift Concurrency #14",
+    "channel": "Swiftful Thinking",
+    "duration": "11:42",
+    "url": "https://www.youtube.com/watch?v=OpJcInSZpc8"
+  },
+  "xcode-debugging": {
+    "id": "ZAqnJQn7xp4",
+    "title": "Debugging in Xcode 13: Tips & Tricks (2022) – iOS",
+    "channel": "iOS Academy",
+    "duration": "14:02",
+    "url": "https://www.youtube.com/watch?v=ZAqnJQn7xp4"
+  },
+  "best-practices-mental-model": {
+    "id": "hHxFTFiq7Lk",
+    "title": "Avoid These 5 Common Beginner SwiftUI Mistakes",
+    "channel": "CodeWithChris",
+    "duration": "7:57",
+    "url": "https://www.youtube.com/watch?v=hHxFTFiq7Lk"
+  },
+  "di-testing-swift6": {
+    "id": "l0QehVWz2i0",
+    "title": "Swift Dependency Injection - What is it? What are the benefits?",
+    "channel": "Sean Allen",
+    "duration": "6:58",
+    "url": "https://www.youtube.com/watch?v=l0QehVWz2i0"
+  },
+  "type-casting": {
+    "id": "575cMa-XTX8",
+    "title": "Introduction to Swift: Polymorphism and typecasting",
+    "channel": "Paul Hudson",
+    "duration": "12:25",
+    "url": "https://www.youtube.com/watch?v=575cMa-XTX8"
+  },
+  "foundation-networking": {
+    "id": "U_yWXH141DY",
+    "title": "Sending and receiving Codable data with URLSession and SwiftUI – Cupcake Corner SwiftUI Tutorial 1/9",
+    "channel": "Paul Hudson",
+    "duration": "12:41",
+    "url": "https://www.youtube.com/watch?v=U_yWXH141DY"
+  }
+};
+
+
 // ============================================================
 // Swift Atlas — Web Speech API Audio Concept Player
 // Zero-dependency Vietnamese TTS with segmented playback
@@ -4958,6 +5290,13 @@ const AudioPlayer = (function () {
     }
     if (topic.pitfalls && topic.pitfalls.length) {
       segs.push(...splitIntoChunks('5. Pitfalls thường gặp', `Các lỗi thường gặp cần lưu ý. ${topic.pitfalls.join('. ')}`));
+    }
+    if (typeof GLOSSARY !== 'undefined') {
+      const terms = GLOSSARY.filter(g => g.topicId === topic.id);
+      if (terms.length) {
+        const termText = terms.map(g => `${g.term}. ${g.whatIsIt}`).join(' ');
+        segs.push(...splitIntoChunks('6. Từ khóa trọng tâm', `Giải thích nhanh các từ khóa trong bài. ${termText}`));
+      }
     }
     return segs;
   }
@@ -5097,16 +5436,19 @@ const AudioPlayer = (function () {
 
   function stepSegment(delta) {
     if (!segments.length) return;
-    const next = Math.max(0, Math.min(segments.length - 1, segIndex + delta));
+    jumpToSegment(segIndex + delta);
+  }
+
+  function jumpToSegment(idx) {
+    if (!segments.length) return;
+    const next = Math.max(0, Math.min(segments.length - 1, idx));
     segIndex = next;
-    if (status === 'playing') {
-      sessionToken += 1;
-      const token = sessionToken;
-      window.speechSynthesis.cancel();
-      setTimeout(() => speakCurrentSegment(token), 40);
-    } else {
-      notify();
-    }
+    sessionToken += 1;
+    const token = sessionToken;
+    status = 'playing';
+    window.speechSynthesis.cancel();
+    setTimeout(() => speakCurrentSegment(token), 40);
+    notify();
   }
 
   function setRate(rate) {
@@ -5137,6 +5479,14 @@ const AudioPlayer = (function () {
 
   function getState() {
     const activeSeg = segments[segIndex] || null;
+    const sectionStarts = [];
+    const seen = new Set();
+    segments.forEach((s, i) => {
+      if (!seen.has(s.label)) {
+        seen.add(s.label);
+        sectionStarts.push({ label: s.label, index: i });
+      }
+    });
     return {
       supported,
       status,
@@ -5146,6 +5496,7 @@ const AudioPlayer = (function () {
       segIndex,
       totalSegments: segments.length,
       currentLabel: activeSeg ? activeSeg.label : '',
+      sectionStarts,
       rate: prefs.rate,
       voiceURI: prefs.voiceURI,
       voices
@@ -5172,6 +5523,7 @@ const AudioPlayer = (function () {
     togglePlayPause,
     stop,
     stepSegment,
+    jumpToSegment,
     setRate,
     setVoice,
     getState,
@@ -5268,6 +5620,37 @@ const AudioPlayer = (function () {
           ${isThis ? `<span class="tabular" style="font-weight:700;color:var(--accent-ink);">${pct}%</span>` : ''}
         </div>
         ${isThis ? `<div class="progress-bar-track" style="margin-top:0;"><div class="progress-bar-fill" style="width:${pct}%"></div></div>` : ''}
+        ${isThis && a.sectionStarts.length > 1 ? `
+          <div class="audio-sections-row" role="group" aria-label="Nhảy nhanh tới phần đang đọc">
+            ${a.sectionStarts.map(sec => `<button type="button" class="audio-sec-chip ${a.currentLabel === sec.label ? 'active' : ''}" data-audio-jump="${sec.index}">${escapeHtml(sec.label)}</button>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function renderDrawerVideoCard(topic) {
+    const vid = (typeof TOPIC_VIDEOS !== 'undefined') ? TOPIC_VIDEOS[topic.id] : null;
+    if (!vid) return '';
+    const thumb = `https://i.ytimg.com/vi/${encodeURIComponent(vid.id)}/mqdefault.jpg`;
+    return `
+      <div class="video-card" id="drawerVideoCard" data-video-id="${escapeHtml(vid.id)}">
+        <div class="video-card-row">
+          <a href="${escapeHtml(vid.url)}" target="_blank" rel="noopener noreferrer" class="video-thumb-wrap" aria-label="Mở video ${escapeHtml(vid.title)} trên YouTube">
+            <img src="${thumb}" alt="${escapeHtml(vid.title)}" loading="lazy" />
+            <span class="video-dur-badge">${escapeHtml(vid.duration)}</span>
+          </a>
+          <div class="video-meta">
+            <div style="font-size:0.74rem;font-weight:700;color:var(--status-danger-ink);margin-bottom:3px;">Video giải thích ngắn (YouTube)</div>
+            <div class="video-title">${escapeHtml(vid.title)}</div>
+            <div class="video-channel">${escapeHtml(vid.channel)} • Thời lượng ${escapeHtml(vid.duration)}</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" data-toggle-embed="${escapeHtml(vid.id)}">Phát video tại đây</button>
+              <a href="${escapeHtml(vid.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="text-decoration:none;">Mở trên YouTube ↗</a>
+            </div>
+          </div>
+        </div>
+        <div id="drawerVideoEmbedSlot" style="display:none;"></div>
       </div>
     `;
   }
@@ -5629,6 +6012,7 @@ const AudioPlayer = (function () {
       </div>
 
       <div id="drawerAudioSlot">${renderDrawerAudioBox(topic)}</div>
+      ${renderDrawerVideoCard(topic)}
 
       <div class="drawer-section">
         <h3>1. Định nghĩa chuẩn</h3>
@@ -5888,6 +6272,7 @@ const AudioPlayer = (function () {
     const prereqTopics = topic.prereqs.map(getTopic).filter(Boolean);
     const nextTopics = TOPICS.filter(t => t.prereqs.includes(topic.id));
     const cards = FLASHCARDS.filter(c => c.topicId === topic.id);
+    const vid = (typeof TOPIC_VIDEOS !== 'undefined') ? TOPIC_VIDEOS[topic.id] : null;
 
     inspector.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
@@ -5899,7 +6284,10 @@ const AudioPlayer = (function () {
 
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
         <button type="button" class="btn btn-primary" data-open-topic="${topic.id}">Đọc chi tiết kiến thức</button>
-        <button type="button" class="btn btn-secondary btn-sm" data-listen-topic="${topic.id}">${SPEAKER_SVG}<span>Nghe khái niệm bài này</span></button>
+        <div style="display:grid;grid-template-columns:${vid ? '1fr 1fr' : '1fr'};gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" data-listen-topic="${topic.id}">${SPEAKER_SVG}<span>Nghe bài</span></button>
+          ${vid ? `<a href="${escapeHtml(vid.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;">Video (${escapeHtml(vid.duration)}) ↗</a>` : ''}
+        </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button type="button" class="btn btn-secondary btn-sm" data-practice-topic="${topic.id}">Ôn ${cards.length} thẻ</button>
           <button type="button" class="btn btn-secondary btn-sm" data-set-status="${topic.id}" data-status="${st === 'mastered' ? 'unlearned' : 'mastered'}">${st === 'mastered' ? 'Bỏ đã nắm' : '✓ Đã nắm'}</button>
@@ -6456,6 +6844,32 @@ const AudioPlayer = (function () {
       if (stepAudioBtn) {
         e.stopPropagation();
         AudioPlayer.stepSegment(Number(stepAudioBtn.dataset.audioStep));
+        return;
+      }
+
+      const jumpAudioBtn = e.target.closest('[data-audio-jump]');
+      if (jumpAudioBtn) {
+        e.stopPropagation();
+        AudioPlayer.jumpToSegment(Number(jumpAudioBtn.dataset.audioJump));
+        return;
+      }
+
+      const toggleEmbedBtn = e.target.closest('[data-toggle-embed]');
+      if (toggleEmbedBtn) {
+        e.stopPropagation();
+        const vidId = toggleEmbedBtn.dataset.toggleEmbed;
+        const slot = document.getElementById('drawerVideoEmbedSlot');
+        if (!slot) return;
+        if (slot.style.display === 'none' || !slot.innerHTML) {
+          AudioPlayer.pause();
+          slot.style.display = 'block';
+          slot.innerHTML = `<div class="video-embed-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vidId)}?rel=0" title="Video giải thích Swift" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+          toggleEmbedBtn.textContent = 'Ẩn trình phát video';
+        } else {
+          slot.style.display = 'none';
+          slot.innerHTML = '';
+          toggleEmbedBtn.textContent = 'Phát video tại đây';
+        }
         return;
       }
 
